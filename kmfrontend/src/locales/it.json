@@ -3,7 +3,8 @@
 		"CONFIRM": "Conferma",
 		"LOG_IN": "Accedi",
 		"SIGN_UP": "Registrati",
-		"CONTINUE": "Continua"
+		"CONTINUE": "Continua",
+		"GO_BACK": "Indietro"
 	},
 	"YES": "Sì",
 	"NO": "No",
@@ -477,7 +478,6 @@
 	"LOGIN": {
 		"NEW_ACCOUNT": "Nuovo account",
 		"BUTTON_LOGIN": "Accedi",
-		"GO_BACK": "Indietro",
 		"ONLINE_ACCOUNT": "Account online?",
 		"GUEST_CONTINUE": "Continua come ospite"
 	},

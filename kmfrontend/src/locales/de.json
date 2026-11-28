@@ -3,7 +3,8 @@
 		"CONFIRM": "Bestätigen",
 		"LOG_IN": "Anmelden",
 		"SIGN_UP": "Registrieren",
-		"CONTINUE": "Weiter"
+		"CONTINUE": "Weiter",
+		"GO_BACK": "Zurück"
 	},
 	"NOT_FOUND_PAGE": {
 		"404": "Verloren in Karaoke Mugen?",
@@ -253,8 +254,7 @@
 		"ONLINE_ACCOUNT": "Online-Benutzerkonto?",
 		"NEW_ACCOUNT": "Neues Benutzerkonto",
 		"GUEST_CONTINUE": "Als Gast fortfahren",
-		"BUTTON_LOGIN": "Anmelden",
-		"GO_BACK": "Zurück"
+		"BUTTON_LOGIN": "Anmelden"
 	},
 	"KARAOKE_one": "{{count}} Lied",
 	"CL_CONGRATS": "Glückwunsch",

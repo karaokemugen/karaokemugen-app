@@ -21,6 +21,11 @@ function SetupPageFinish() {
 
 	return (
 		<section className="step step-choice">
+			<div className="actions">
+				<button type="button" onClick={() => navigate(-1)}>
+					{i18next.t('ACTIONS.GO_BACK')}
+				</button>
+			</div>
 			<p>{i18next.t('SETUP_PAGE.ENDING')}</p>
 			<div className="actions">
 				<button type="button" onClick={finishSetup}>

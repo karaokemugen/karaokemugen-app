@@ -5,7 +5,8 @@
 		"SIGN_UP": "Daftar",
 		"CONTINUE": "Lanjut",
 		"SAVE_AND_CONTINUE": "Simpan dan lanjutkan",
-		"FINISH": "Selesai"
+		"FINISH": "Selesai",
+		"GO_BACK": "Kembali"
 	},
 	"YES": "Ya",
 	"NO": "Tidak",
@@ -487,7 +488,6 @@
 	"LOGIN_SLOGAN": "Mohon masuk untuk menyarankan lagu.",
 	"LOGIN_SLOGAN_ADMIN": "Mohon masuk.",
 	"LOGIN": {
-		"GO_BACK": "Kembali",
 		"BUTTON_LOGIN": "Masuk",
 		"ONLINE_ACCOUNT": "Akun daring?",
 		"NEW_ACCOUNT": "Akun baru",

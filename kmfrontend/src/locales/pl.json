@@ -5,7 +5,8 @@
 		"SIGN_UP": "Zarejestruj się",
 		"CONTINUE": "Kontynuuj",
 		"SAVE_AND_CONTINUE": "Zapisz i kontynuuj",
-		"FINISH": "Koniec"
+		"FINISH": "Koniec",
+		"GO_BACK": "Wstecz"
 	},
 	"VERSION": "Wersja",
 	"NO": "Nie",
@@ -457,7 +458,6 @@
 	"USERLIST": "Użytkownicy",
 	"LOGIN_SLOGAN": "Zaloguj się, aby zasugerować utwory.",
 	"LOGIN": {
-		"GO_BACK": "Wstecz",
 		"BUTTON_LOGIN": "Login",
 		"NEW_ACCOUNT": "Nowe konto",
 		"ONLINE_ACCOUNT": "Konto internetowe?",

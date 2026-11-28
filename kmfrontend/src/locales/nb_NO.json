@@ -1,7 +1,8 @@
 {
 	"ACTIONS": {
 		"LOG_IN": "Logg inn",
-		"SIGN_UP": "Registrering"
+		"SIGN_UP": "Registrering",
+		"GO_BACK": "Tilbake"
 	},
 	"CRITERIA": {
 		"DELETE": "Slett dette kriteriet",
@@ -282,8 +283,7 @@
 	"LOGIN": {
 		"BUTTON_LOGIN": "Logg inn",
 		"NEW_ACCOUNT": "Ny konto",
-		"GUEST_CONTINUE": "Fortsett som gjest",
-		"GO_BACK": "Tilbake"
+		"GUEST_CONTINUE": "Fortsett som gjest"
 	},
 	"PROFILE_USERNAME": "Kallenavn",
 	"PROFILE_URL": "Nettside",

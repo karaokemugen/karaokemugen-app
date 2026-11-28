@@ -5,7 +5,8 @@
 		"SIGN_UP": "S'inscrire",
 		"SAVE_AND_CONTINUE": "Sauvegarder et continuer",
 		"CONTINUE": "Continuer",
-		"FINISH": "Terminer"
+		"FINISH": "Terminer",
+		"GO_BACK": "Retour"
 	},
 	"SELECT_PLACEHOLDER": "Sélectionnez une liste de lecture",
 	"YES": "Oui",
@@ -274,7 +275,6 @@
 	"LOGIN_SLOGAN": "Identifiez-vous avec un compte pour suggérer des chansons.",
 	"LOGIN_SLOGAN_ADMIN": "Identifiez-vous avec un compte pour accéder à Karaoke Mugen.",
 	"LOGIN": {
-		"GO_BACK": "Retour",
 		"BUTTON_LOGIN": "Connexion",
 		"NEW_ACCOUNT": "Nouveau compte",
 		"GUEST_CONTINUE": "Continuer comme invité",

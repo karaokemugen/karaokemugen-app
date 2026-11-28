@@ -272,7 +272,7 @@ function Login() {
 				{activeView !== 'welcome' ? (
 					<>
 						<button type="button" className="btn largeButton" onClick={() => setActiveView('welcome')}>
-							{i18next.t('LOGIN.GO_BACK')}
+							{i18next.t('ACTIONS.GO_BACK')}
 						</button>
 						<form onSubmit={onSubmit}>
 							{activeView !== 'guest' ? (

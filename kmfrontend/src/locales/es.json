@@ -5,7 +5,8 @@
 		"LOG_IN": "Iniciar sesión",
 		"CONTINUE": "Continuar",
 		"SAVE_AND_CONTINUE": "Guardar y continuar",
-		"FINISH": "Terminar"
+		"FINISH": "Terminar",
+		"GO_BACK": "Volver"
 	},
 	"OPTIONS": "Opciones",
 	"SHUTDOWN_POPUP": "Conexión perdida con Karaoke Mugen",
@@ -432,8 +433,7 @@
 		"ONLINE_ACCOUNT": "Cuenta online?",
 		"GUEST_CONTINUE": "Continuar como invitado",
 		"NEW_ACCOUNT": "Crear cuenta nueva",
-		"BUTTON_LOGIN": "Iniciar sesión",
-		"GO_BACK": "Volver"
+		"BUTTON_LOGIN": "Iniciar sesión"
 	},
 	"LOGIN_SLOGAN_ADMIN": "Por favor inicia sesión.",
 	"LOGIN_SLOGAN": "Por favor inicia sesión para sugerir canciones.",

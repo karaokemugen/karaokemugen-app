@@ -38,6 +38,11 @@ function SetupPageStats() {
 
 	return (
 		<section className="step step-choice">
+			<div className="actions">
+				<button type="button" onClick={() => navigate(-1)}>
+					{i18next.t('ACTIONS.GO_BACK')}
+				</button>
+			</div>
 			<p>{i18next.t('ONLINE_STATS.ERROR')}</p>
 			<div className="input-group">
 				<div className="actions">

@@ -3,7 +3,8 @@
 		"CONFIRM": "confirme",
 		"LOG_IN": "Conecte-se",
 		"SIGN_UP": "Inscrever-se",
-		"CONTINUE": "Continuar"
+		"CONTINUE": "Continuar",
+		"GO_BACK": "Voltar"
 	},
 	"SEARCH": "Procurar",
 	"SUBMIT": "Gravar",
@@ -1794,7 +1795,6 @@
 		"GUEST_CONTINUE": "Continuar como convidado",
 		"ONLINE_ACCOUNT": "Conta on-line?",
 		"BUTTON_LOGIN": "Conecte-se",
-		"GO_BACK": "Voltar",
 		"NEW_ACCOUNT": "Nova conta"
 	},
 	"TOOLTIP_ADD_SELECT_KARA": "Adicione as músicas selecionadas à lista de reprodução - clique com o botão direito para anexá-la após a música que está sendo reproduzida no momento",

@@ -3,7 +3,8 @@
 		"CONFIRM": "Kadarnaat",
 		"LOG_IN": "Kevreañ",
 		"SIGN_UP": "Enskrivañ",
-		"CONTINUE": "Kenderc'hel"
+		"CONTINUE": "Kenderc'hel",
+		"GO_BACK": "Distro"
 	},
 	"YES": "Ya",
 	"NO": "Ket",
@@ -42,7 +43,6 @@
 	},
 	"LOGIN": {
 		"ONLINE_ACCOUNT": "Kont enlinenn ?",
-		"GO_BACK": "Distro",
 		"BUTTON_LOGIN": "Kevreadenn",
 		"NEW_ACCOUNT": "Kont nevez"
 	},

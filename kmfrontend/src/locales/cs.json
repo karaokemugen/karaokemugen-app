@@ -3,7 +3,8 @@
 		"CONFIRM": "Potvrdit",
 		"LOG_IN": "Přihlásit se",
 		"SIGN_UP": "Zaregistrovat se",
-		"CONTINUE": "Pokračovat"
+		"CONTINUE": "Pokračovat",
+		"GO_BACK": "Zpět"
 	},
 	"CANCEL": "Zrušit",
 	"YES": "Ano",
@@ -272,7 +273,6 @@
 	"LOGIN_SLOGAN": "Chcete-li si přát skladby, přihlaste se.",
 	"LOGIN_SLOGAN_ADMIN": "Přihlaste se.",
 	"LOGIN": {
-		"GO_BACK": "Zpět",
 		"BUTTON_LOGIN": "Přihlásit se",
 		"NEW_ACCOUNT": "Nový účet",
 		"GUEST_CONTINUE": "Pokračovat jako host",

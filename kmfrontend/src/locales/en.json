@@ -5,7 +5,8 @@
 		"SIGN_UP": "Sign up",
 		"SAVE_AND_CONTINUE": "Save and continue",
 		"FINISH": "Finish",
-		"CONFIRM": "Confirm"
+		"CONFIRM": "Confirm",
+		"GO_BACK": "Back"
 	},
 	"SELECT_PLACEHOLDER": "Select a playlist",
 	"YES": "Yes",
@@ -274,7 +275,6 @@
 	"LOGIN_SLOGAN": "Please login to suggest songs.",
 	"LOGIN_SLOGAN_ADMIN": "Please login.",
 	"LOGIN": {
-		"GO_BACK": "Back",
 		"BUTTON_LOGIN": "Login",
 		"NEW_ACCOUNT": "New account",
 		"GUEST_CONTINUE": "Continue as guest",
