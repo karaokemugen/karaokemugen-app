@@ -236,6 +236,7 @@ export async function getUser(username: string, full = false, showPassword = fal
 			})
 		)[0];
 		if (!userdata?.flag_public && role !== 'admin') throw new ErrorKM('UNKNOWN_USER', 404, false);
+		if (role !== 'admin') delete userdata.email;
 		return userdata;
 	} catch (err) {
 		logger.error(`Error getting user ${username} : ${err}`, { service });
