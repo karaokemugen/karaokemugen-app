@@ -304,11 +304,10 @@ export async function createUser(
 			language: getConfig().App.Language,
 			flag_sendstats: null,
 			flag_tutorial_done: false,
-			type: 1,
 			...user,
 		};
 
-		if (opts.admin) user.type = 0;
+		if (opts.admin) user.type ??= 0;
 		if (user.type === 0 && !opts.admin) { // Important validation, prevents privilege escalation by passing user type 0 at signup
 			logger.error(`Denied creation of user with type 0 without admin option (${user.login})`, { service });
 			throw new ErrorKM('USER_CREATE_ERROR', 403, false);

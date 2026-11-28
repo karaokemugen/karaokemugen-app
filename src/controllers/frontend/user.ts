@@ -51,6 +51,7 @@ export default function userController(router: SocketIOApp) {
 					login: z.string().min(1),
 					password: z.string().min(8),
 					role: z.enum(['user', 'guest', 'admin']).optional(),
+					type: z.coerce.number().refine(t => userTypesNum.includes(t)).optional(),
 				})
 			);
 					// Sanitize object and only pass valid options (prevent user.type privilege escalation)
@@ -62,6 +63,7 @@ export default function userController(router: SocketIOApp) {
 			if (userSanitized.role === 'admin' && req.user) {
 				await createAdminUser(userSanitized, userSanitized.login.includes('@'), req.user);
 			} else {
+				userSanitized.type = Number(userSanitized.type ?? 1);
 				await createUser(userSanitized, {
 					admin: req.token?.role === 'admin',
 					createRemote: userSanitized.login.includes('@'),
