@@ -833,7 +833,8 @@
 			"TITLE": "Používat mé oblíbené skladby a přání pro statistiky",
 			"DESC": "Server použije vaše oblíbené skladby a skladby, které jste si během relace přáli, k vytváření statistik využití (například ke zjištění nejžádanějších skladeb).",
 			"REFUSE_DESC": "Pokud odmítnete, aplikace Karaoke Mugen bude vaše údaje ignorovat a nebude je odesílat.",
-			"CHANGE": "Toto nastavení můžete kdykoli změnit ve svém profilu. Souhlasíte s použitím historie skladeb pro statistiky?"
+			"CHANGE": "Toto nastavení můžete kdykoli změnit ve svém profilu.",
+			"QUESTION": "Souhlasíte s použitím historie skladeb pro statistiky?"
 		},
 		"CLASSIC_MODE": {
 			"TITLE": "Teď zpíváte vy!",

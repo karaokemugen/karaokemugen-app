@@ -790,7 +790,8 @@
 			"DESC": "Utilizziamo i tuoi preferiti e le tue richieste di brani per creare statistiche sul consumo (ad esempio per definire i brani più richiesti).",
 			"TITLE": "Utilizza i miei preferiti e le mie richieste di brani per le statistiche",
 			"REFUSE_DESC": "Se rifiuti, i tuoi dati verranno ignorati e non saranno inviati dall'app di Karaoke Mugen.",
-			"CHANGE": "Puoi cambiare opzione in qualsiasi momento sul tuo profilo. Acconsenti all'utilizzo della tua cronologia dei brani per le statistiche?"
+			"CHANGE": "Puoi cambiare opzione in qualsiasi momento sul tuo profilo.",
+			"QUESTION": "Acconsenti all'utilizzo della tua cronologia dei brani per le statistiche?"
 		},
 		"PLAYLIST_MODAL": {
 			"PUBLIC": "Pubblica",

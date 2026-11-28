@@ -1060,7 +1060,8 @@
 			"TITLE": "Gunakan permintaan favorit dan karaoke saya untuk statistik",
 			"DESC": "Kami menggunakan favorit dan juga karaoke kamu yang kamu minta ketika sebuah sesi untuk membuat statistik penggunaan (sebagai contoh, untuk mencari tahu karaoke yang paling sering diminta).",
 			"REFUSE_DESC": "Jika kamu tidak ingin berpartisipasi, meskipun awanama di statistik penggunaan tersebut, mohon beritahu kami. Jika kamu menolak, data kamu akan diabaikan oleh peladen dan tidak akan dikirimkan oleh aplikasi Karaoke Mugen.",
-			"CHANGE": "Kamu bisa mengubah ini kapan saja di profil kamu. Apakah kamu setuju tentang penggunaan statistik kamu?"
+			"CHANGE": "Kamu bisa mengubah ini kapan saja di profil kamu.",
+			"QUESTION": "Apakah kamu setuju tentang penggunaan statistik kamu?"
 		},
 		"EXPORT_PLAYLIST_MEDIA": {
 			"START": "File media sedang diekspor…",

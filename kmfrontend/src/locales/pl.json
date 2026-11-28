@@ -984,10 +984,11 @@
 			"DONE_PARTIALLY": "Pliki multimedialne z listami odtwarzania zostały wyeksportowane, chociaż nie powiodło się:"
 		},
 		"STATS_MODAL": {
-			"CHANGE": "Możesz to zmienić w dowolnym momencie w swoim profilu. Czy zgadzasz się na wykorzystanie historii swoich utworów do statystyk?",
 			"TITLE": "Użyj moich ulubionych i próśb o piosenki do statystyk",
 			"DESC": "Serwer użyje twoich ulubionych, jak również utworów, o które prosiłeś podczas sesji, aby tworzyć statystyki użytkowania (na przykład, aby znaleźć żądane utwory).",
-			"REFUSE_DESC": "W przypadku odmowy, Twoje dane zostaną zignorowane i nie zostaną przesłane przez Aplikację Karaoke Mugen."
+			"REFUSE_DESC": "W przypadku odmowy, Twoje dane zostaną zignorowane i nie zostaną przesłane przez Aplikację Karaoke Mugen.",
+			"CHANGE": "Możesz to zmienić w dowolnym momencie w swoim profilu.",
+			"QUESTION": "Czy zgadzasz się na wykorzystanie historii swoich utworów do statystyk?"
 		},
 		"CLASSIC_MODE": {
 			"TITLE": "Twoja kolej na śpiewanie!",

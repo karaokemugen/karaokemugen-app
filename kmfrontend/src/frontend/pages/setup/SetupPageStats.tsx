@@ -58,6 +58,7 @@ function SetupPageStats() {
 			<h3>{i18next.t('MODAL.STATS_MODAL.TITLE')}</h3>
 			<p>{i18next.t('MODAL.STATS_MODAL.DESC')}</p>
 			<p>{i18next.t('MODAL.STATS_MODAL.REFUSE_DESC')}</p>
+			<p>{i18next.t('MODAL.STATS_MODAL.QUESTION')}</p>
 			<div className="input-group">
 				<div className="actions">
 					<button className={userStats ? 'on' : ''} type="button" onClick={() => setUserStats(true)}>

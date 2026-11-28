@@ -754,7 +754,8 @@
 			"TITLE": "Usar mis favoritos y solicitudes de canciones para estadísticas",
 			"DESC": "El servidor utilizará tus canciones favoritas, así como las que hayas solicitado durante una sesión, para elaborar estadísticas de uso (por ejemplo, para averiguar cuáles son las canciones más solicitadas).",
 			"REFUSE_DESC": "Si se niega, sus datos serán ignorados y no enviados por la aplicación Karaoke Mugen.",
-			"CHANGE": "Puedes cambiar esto en cualquier momento en tu perfil. ¿Aceptas que se utilice tu historial de canciones para estadísticas?"
+			"CHANGE": "Puedes cambiar esto en cualquier momento en tu perfil.",
+			"QUESTION": "¿Aceptas que se utilice tu historial de canciones para estadísticas?"
 		},
 		"GIT_DANGEROUS": {
 			"STASH": {
