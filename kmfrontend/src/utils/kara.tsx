@@ -13,7 +13,7 @@ import { SettingsStoreData } from '../store/types/settings';
 import { getLanguageIn3B, langSupport } from './isoLanguages';
 import { isRemote } from './socket';
 import { getTagTypeName, tagTypes } from './tagTypes';
-import { getProtocolForOnline } from './tools';
+import { getProtocolForOnline, isRepoOnline } from './tools';
 import {
 	KaraLineDisplayElement,
 	KaraLineDisplayType,
@@ -344,7 +344,7 @@ export function formatLyrics(lyrics: ASSLine[]) {
 
 export function getPreviewLink(kara: DBKara, context: GlobalContextInterface) {
 	const path = getPreviewPath({ contentid: kara.kid, mediasize: kara.mediasize });
-	if (isRemote() || kara.download_status !== 'DOWNLOADED') {
+	if ((isRemote() || kara.download_status !== 'DOWNLOADED') && isRepoOnline(context, kara.repository)) {
 		return `${getProtocolForOnline(context, kara.repository)}://${kara.repository}${path}`;
 	} else {
 		return path;
