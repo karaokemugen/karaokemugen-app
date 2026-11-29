@@ -1442,6 +1442,7 @@ export async function importPlaylist(playlist: PlaylistExport, username: string)
 		});
 
 		if (playlist.PlaylistContents?.length > 0) await insertKaraIntoPlaylist(playlist.PlaylistContents);
+		if (playlist.PlaylistInformation.plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		if (playingKara?.kid) {
 			const plcPlaying = await getPLCByKIDUser(
 				playingKara.kid,
