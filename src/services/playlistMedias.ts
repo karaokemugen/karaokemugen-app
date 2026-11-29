@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { remove } from 'fs-extra';
-import { cloneDeep, sample } from 'lodash';
+import { cloneDeep, sample, uniqBy } from 'lodash';
 import { basename, resolve } from 'path';
 import prettyBytes from 'pretty-bytes';
 import z from 'zod';
@@ -187,8 +187,8 @@ export async function buildMediasList(type: PlaylistMediaType) {
 	medias[type] = [];
 	for (const resolvedPath of resolvedMediaPath(type)) {
 		const files = [];
-		for (const repo of getRepos()) {			
-			const resolvedPathWithRepo = resolve(resolvedPath, repo.Name);
+		// Playlist medias like jingles can either be in app/jingles or for each repository in app/jingles/repo-name
+		for (const resolvedPathWithRepo of [resolvedPath, ...getRepos().map(repo => resolve(resolvedPath, repo.Name))]) {
 			let dirFiles = [];
 			try {
 				dirFiles = await fs.readdir(resolvedPathWithRepo);
@@ -206,7 +206,7 @@ export async function buildMediasList(type: PlaylistMediaType) {
 				}
 			}
 		}		
-		medias[type] = medias[type].concat(files);		
+		medias[type] = uniqBy(medias[type].concat(files), 'filename');
 	}
 	currentMedias[type] = cloneDeep(medias[type]);
 }
