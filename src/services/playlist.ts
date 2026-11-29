@@ -355,6 +355,7 @@ export async function emptyPlaylist(plaid: string, refresh = true): Promise<stri
 		await Promise.all([updatePlaylistKaraCount(plaid), updatePlaylistDuration(plaid)]);
 		updatePlaylistLastEditTime(plaid);
 		if (plaid === getState().currentPlaid) writeStreamFiles('current_playlist_info');
+		if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		// If our playlist is the public one, the frontend should reset all buttons on the song library so it shows + for everything all over again.
 		if (refresh && plaid === getState().publicPlaid) emitWS('publicPlaylistEmptied', plaid);
 		if (refresh) emitWS('playlistContentsUpdated', plaid);
@@ -923,6 +924,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			);
 			writeStreamFiles('public_kara_count');
 		}
+		if (params.plaid === state.whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		if (params.refresh) {
 			emitWS('playlistContentsUpdated', params.plaid);
 			emitWS('playlistInfoUpdated', params.plaid);
@@ -1010,6 +1012,7 @@ export async function copyKaraToPlaylist(plc_ids: number[], plaid: string, pos?:
 		]);
 		if (plaid === getState().currentPlaid) writeStreamFiles('current_playlist_info');
 		updatePlaylistLastEditTime(plaid);
+		if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		const state = getState();
 		// If we're adding to the current playlist ID and KM's mode is public, we have to notify users that their song has been added and will be playing in xxx minutes
 		// Also for current playlist we check if medias are present
@@ -1124,6 +1127,7 @@ export async function removeKaraFromPlaylist(
 			if (plaid === getState().publicPlaid) {
 				writeStreamFiles('public_kara_count');
 			}
+			if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 			const pl = await getPlaylistInfo(plaid, adminToken);
 			if (pl.flag_public || pl.flag_current) {
 				for (const username of usersNeedingUpdate.values()) {
