@@ -47,7 +47,7 @@ export async function setSettings(
 					favoritesSet.add(kara.kid);
 				}
 				const newLanguage = user.language && user.type < 2 ? user.language : langSupport;
-				i18next.changeLanguage(newLanguage);
+				await i18next.changeLanguage(newLanguage);
 				dayjs.locale(newLanguage);
 				if (!user.language && user.type < 2) {
 					user.language = langSupport;
@@ -72,7 +72,7 @@ export async function setSettings(
 				logout(dispatch as unknown as Dispatch<SettingsSuccess | SettingsFailure | LogoutUser>);
 			}
 		} else {
-			i18next.changeLanguage(langSupport);
+			await i18next.changeLanguage(langSupport);
 			dayjs.locale(langSupport);
 			dispatch({
 				type: Settings.SETTINGS_SUCCESS,

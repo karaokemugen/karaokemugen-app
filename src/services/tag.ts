@@ -37,7 +37,7 @@ import { checkInternet } from '../utils/net.js';
 import sentry from '../utils/sentry.js';
 import { getKaras } from './kara.js';
 import { editKara } from './karaCreation.js';
-import { getRepoMetadata, getRepos } from './repo.js';
+import { getRepo, getRepoMetadata, getRepos } from './repo.js';
 
 const service = 'Tag';
 
@@ -81,6 +81,7 @@ export async function addTag(
 	}
 	try {
 		const tagObj: Tag = trimTagData({ ...tagInput, tid: tagInput.tid || randomUUID() });
+		getRepo(tagObj.repository); // Throws if repo does not exist
 		if (!tagObj.tagfile) tagObj.tagfile = defineTagFilename(tagObj);
 		const tagfile = tagObj.tagfile;
 		await applyTagHooks(tagObj);

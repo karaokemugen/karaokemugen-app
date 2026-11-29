@@ -825,7 +825,7 @@
 			"DELETE_BLACKLIST": "This list is the blacklist, set another playlist as blacklist in order to delete this one.",
 			"DELETE_PUBLIC": "This list is the public playlist, set another playlist as public in order to delete this one.",
 			"DELETE_CURRENT": "This list is the current playlist, set another playlist as current in order to delete this one.",
-			"DELETE_CURRENT_PUBLIC": "This list is defined as current and public. Set another playlsit with those attributes before deleting this one."
+			"DELETE_CURRENT_PUBLIC": "This list is defined as current and public. Set another playlist with those attributes before deleting this one."
 		},
 		"EXPORT_PLAYLIST_MEDIA": {
 			"START": "Media files are being exported…",

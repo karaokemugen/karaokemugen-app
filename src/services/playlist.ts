@@ -525,7 +525,7 @@ export async function editPlaylist(plaid: string, playlist: Partial<DBPL>, refre
 					validateCriterias(cs, newPL);
 				} catch (err) {
 					// We change the message to say you can't change the smart type due to conflicting criterias
-					if (err.code === 409) err.message === 'TYPE_SMART_CHANGE_CONFLICTING_CRITERIAS_ERROR';
+					if (err.code === 409) err.message = 'TYPE_SMART_CHANGE_CONFLICTING_CRITERIAS_ERROR';
 					throw err;
 				}
 			}
@@ -833,7 +833,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 		// If no flag_playing is found, we'll add songs at the end of playlist.
 		// -1 means the admin right-clicked and the song is to be added after the current playing song
 		if (params.pos === -1) params.pos = playingPos + 1;
-		if (params.pos) {
+		if (params.pos > 0 && params.pos <= playlistMaxPos) {
 			await shiftPosInPlaylist(params.plaid, params.pos, params.kids.length);
 		} else {
 			params.pos = playlistMaxPos + 1;
@@ -1421,7 +1421,7 @@ export async function importPlaylist(playlist: PlaylistExport, username: string)
 		}
 		// Validations done. First creating playlist.
 		// If no flag_playing was set, set it on the first song
-		if (!flag_playingDetected) {
+		if (!flag_playingDetected && playlist.PlaylistContents.length > 0) {
 			playlist.PlaylistContents[0].flag_playing = true;
 		}
 		if (!(playlist.PlaylistInformation.plaid && (await getPlaylistInfo(playlist.PlaylistInformation.plaid)))) {
