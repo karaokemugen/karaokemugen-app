@@ -14,8 +14,13 @@ function SetupPageSongs() {
 	const context = useContext(GlobalContext);
 	const navigate = useNavigate();
 	const repositories = context?.globalState.settings.data.config?.System.Repositories;
-	const onlineRepository = repositories?.find(value => !value.System && value.Online);
-	const [repositoryType, setRepositoryType] = useState<'local' | 'online'>(onlineRepository ? 'online' : undefined);
+	const onlineRepository =
+		repositories?.find(value => value.Name === sessionStorage.getItem('setupRepository')) ??
+		repositories?.find(value => !value.System && value.Online);
+	const savedRepositoryType = sessionStorage.getItem('setupRepositoryType') as 'local' | 'online';
+	const [repositoryType, setRepositoryType] = useState<'local' | 'online'>(
+		savedRepositoryType ?? (onlineRepository ? 'online' : undefined)
+	);
 	const [instance, setInstance] = useState<string>(onlineRepository?.Name);
 	const [error, setError] = useState<string>();
 	const [collapse, setCollapse] = useState(false);
@@ -56,6 +61,8 @@ function SetupPageSongs() {
 					}
 				}
 				setError(undefined);
+				sessionStorage.setItem('setupRepositoryType', repositoryType);
+				if (repositoryType === 'online') sessionStorage.setItem('setupRepository', instance);
 				const localRepository = context?.globalState.settings.data.config?.System.Repositories.filter(
 					value => !value.System && !value.Online
 				);

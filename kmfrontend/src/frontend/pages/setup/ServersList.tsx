@@ -22,6 +22,10 @@ function ServersList(props: IProps) {
 		getServersFromUplink();
 	}, []);
 
+	useEffect(() => {
+		if (servers && props.instance && !servers.some(server => server.domain === props.instance)) setOther(true);
+	}, [servers]);
+
 	const getServersFromUplink = async () => {
 		try {
 			const serversFromUplink = await commandBackend(WS_CMD.GET_SERVERS_FROM_UPLINK);
@@ -105,6 +109,9 @@ function ServersList(props: IProps) {
 							className="input-field"
 							type="text"
 							required
+							defaultValue={
+								servers.some(server => server.domain === props.instance) ? undefined : props.instance
+							}
 							onChange={event => props.setInstance(event.target.value)}
 						/>
 					</div>
