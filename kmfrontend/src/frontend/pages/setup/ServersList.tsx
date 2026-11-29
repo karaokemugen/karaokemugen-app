@@ -10,6 +10,7 @@ interface IProps {
 	instance: string;
 	setInstance: (instance: string) => void;
 	remote?: boolean;
+	alreadyAdded?: string[];
 	typeLabel: string;
 }
 
@@ -76,6 +77,9 @@ function ServersList(props: IProps) {
 								? server.manifest?.description
 								: i18next.t('SETUP_PAGE.ONLINE_SERVER.OFFLINE')}
 						</div>
+						{props.alreadyAdded?.includes(server.domain) ? (
+							<div><b>{i18next.t('SETUP_PAGE.REPOSITORY.ALREADY_ADDED')}</b></div>
+						) : null}
 					</label>
 				</div>
 			))}

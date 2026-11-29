@@ -37,8 +37,9 @@ function SetupPageCollections() {
 
 	const getCollections = async () => {
 		const result = await commandBackend(WS_CMD.GET_COLLECTIONS);
+		const settings = await commandBackend(WS_CMD.GET_SETTINGS);
 		setCollections(result.availableCollections);
-		setCollectionsEnabled(result.defaults);
+		setCollectionsEnabled({ ...settings.config.Karaoke.Collections, ...result.defaults });
 	};
 
 	useEffect(() => {
@@ -49,11 +50,6 @@ function SetupPageCollections() {
 		<>
 			{collections ? (
 				<section className="step step-repo">
-					<div className="actions">
-						<button type="button" onClick={() => navigate(-1)}>
-							{i18next.t('ACTIONS.GO_BACK')}
-						</button>
-					</div>
 					<div className="intro">
 						<h2>{i18next.t('SETUP_PAGE.COLLECTIONS.CHOICE')}</h2>
 						<p>{i18next.t('SETUP_PAGE.COLLECTIONS.CHOICE_DESC_1')}</p>
@@ -93,6 +89,9 @@ function SetupPageCollections() {
 			<section className="step step-choice">
 				<div className="actions">
 					<label className="error">{error}</label>
+					<button type="button" onClick={() => navigate(-1)}>
+						{i18next.t('ACTIONS.GO_BACK')}
+					</button>
 					<button
 						type="button"
 						onClick={async () => {

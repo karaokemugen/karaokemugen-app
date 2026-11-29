@@ -89,11 +89,6 @@ function SetupPageMedias() {
 			}}
 		>
 			<section className="step step-repo">
-				<div className="actions">
-					<button type="button" onClick={() => navigate(-1)}>
-						{i18next.t('ACTIONS.GO_BACK')}
-					</button>
-				</div>
 				<div className="intro">
 					<h2>{i18next.t('SETUP_PAGE.MEDIA_STORAGE.TITLE')}</h2>
 					<p>{i18next.t('SETUP_PAGE.MEDIA_STORAGE.DESCRIPTION')}</p>
@@ -120,6 +115,9 @@ function SetupPageMedias() {
 			<section className="step step-choice">
 				<div className="actions">
 					<label className="error">{error}</label>
+					<button type="button" onClick={() => navigate(-1)}>
+						{i18next.t('ACTIONS.GO_BACK')}
+					</button>
 					<button type="submit">{i18next.t('ACTIONS.SAVE_AND_CONTINUE')}</button>
 				</div>
 			</section>

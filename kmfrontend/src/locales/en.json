@@ -1046,7 +1046,8 @@
 			"DESCRIPTION": "You can add/remove song databases later from the System Panel.",
 			"OWN_SONGS": "I have my own songs",
 			"ONLINE_REPOSITORY": "I want to use songs from an online repository",
-			"LIST": "List of known Karaoke Mugen Servers with song repositories:"
+			"LIST": "List of known Karaoke Mugen Servers with song repositories:",
+			"ALREADY_ADDED": "Repository already added"
 		},
 		"MEDIA_STORAGE": {
 			"TITLE": "Media storage",

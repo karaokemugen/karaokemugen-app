@@ -9,9 +9,8 @@ import { Trans } from 'react-i18next';
 
 function SetupPageRemoteAccess() {
 	const context = useContext(GlobalContext);
-	const [instance, setInstance] = useState<string>(
-		context?.globalState.settings.data.config?.Online.RemoteAccess.Domain
-	);
+	const remoteAccess = context?.globalState.settings.data.config?.Online.RemoteAccess;
+	const [instance, setInstance] = useState<string>(remoteAccess?.Enabled ? remoteAccess.Domain : undefined);
 	const navigate = useNavigate();
 
 	const editRemoteAccess = () => {
@@ -37,11 +36,6 @@ function SetupPageRemoteAccess() {
 			}}
 		>
 			<section className="step step-1">
-				<div className="actions">
-					<button type="button" onClick={() => navigate(-1)}>
-						{i18next.t('ACTIONS.GO_BACK')}
-					</button>
-				</div>
 				<div className="intro">
 					<h2>{i18next.t('SETUP_PAGE.REMOTE_ACCESS.TITLE')}</h2>
 					<p>{i18next.t('SETUP_PAGE.REMOTE_ACCESS.DESCRIPTION')}</p>
@@ -67,6 +61,9 @@ function SetupPageRemoteAccess() {
 			</section>
 			<section className="step step-choice">
 				<div className="actions">
+					<button type="button" onClick={() => navigate(-1)}>
+						{i18next.t('ACTIONS.GO_BACK')}
+					</button>
 					<button type="submit">{i18next.t('ACTIONS.SAVE_AND_CONTINUE')}</button>
 				</div>
 			</section>
