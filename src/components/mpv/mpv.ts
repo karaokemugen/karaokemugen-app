@@ -943,7 +943,7 @@ export class Players {
 	async playMedia(mediaType: PlaylistMediaType) {
 		const conf = getConfig();
 		const media = getSingleMedia(mediaType);
-		if (media) {
+		if (media && (await fileExists(media.filename))) {
 			logger.debug(`Playing ${mediaType}: ${media.filename}`, { service });
 			const options: any = {
 				'force-media-title': mediaType,
