@@ -971,6 +971,8 @@ export async function copyKaraToPlaylist(plc_ids: number[], plaid: string, pos?:
 		for (const plcid of plc_ids) {
 			if (!plcs.find(plc => plc.plcid === +plcid)) throw new ErrorKM('UNKNOWN_PLAYLIST_ITEM', 404, false);
 		}
+		// Keep original order
+		plcs.sort((a, b) => plc_ids.findIndex(id => +id === a.plcid) - plc_ids.findIndex(id => +id === b.plcid));
 		for (const plc of plcs) {
 			// If source is public playlist and destination current playlist, free up PLCs from the public playlist.
 			if (
