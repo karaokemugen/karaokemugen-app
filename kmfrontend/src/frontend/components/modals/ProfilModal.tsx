@@ -118,11 +118,13 @@ function ProfilModal(props: IProps) {
 			} finally {
 				setAuthenticationInformation(context.globalDispatch, data);
 			}
+			return true;
 		} else if (!user.nickname) {
 			setNicknameMandatory('redBorders');
 		} else {
 			setPasswordDifferent('redBorders');
 		}
+		return false;
 	};
 
 	const getUser = async () => {
@@ -379,8 +381,7 @@ function ProfilModal(props: IProps) {
 				<form
 					onSubmit={async e => {
 						e.preventDefault();
-						await updateUser();
-						closeModalWithContext();
+						if (await updateUser()) closeModalWithContext();
 					}}
 					className="profileContent"
 				>
