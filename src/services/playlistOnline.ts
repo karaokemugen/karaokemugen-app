@@ -27,7 +27,7 @@ export async function getPlaylistsFromKMServer(
 		});
 		return res.data as ServerDBPL[];
 	} catch (err) {
-		if (err.code === 'ECONNABORTED' || err.code === 'EAI_AGAIN') {
+		if (err.code === 'ECONNABORTED' || err.code === 'EAI_AGAIN' || err.code === 'ECONNREFUSED') {
 			logger.error(`Cannot reach remote ${instance}`, { service, obj: err });
 			throw new ErrorKM('REMOTE_SERVER_CONNECTION_ERROR', 408, false);
 		} else {
@@ -54,7 +54,7 @@ export async function getPlaylistFromKMServer(
 		);
 		return res.data as PlaylistExport;
 	} catch (err) {
-		if (err.code === 'ECONNABORTED' || err.code === 'EAI_AGAIN') {
+		if (err.code === 'ECONNABORTED' || err.code === 'EAI_AGAIN' || err.code === 'ECONNREFUSED') {
 			logger.error(`Cannot reach remote ${instance}`, { service, obj: err });
 			throw new ErrorKM('REMOTE_SERVER_CONNECTION_ERROR', 408, false);
 		} else {
