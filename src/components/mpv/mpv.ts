@@ -84,7 +84,7 @@ async function resolveMediaURL(file: string, repoName: string): Promise<string> 
 	// We test if the MediasHost allows us to reach a file. If not we try the song's repository.
 	if (conf.Online.MediasHost) {
 		if (await HTTP.head(mediaFile)) up = true;
-	} else {
+	} else if (repo.Online && repo.Enabled) {
 		mediaFile = `${repo.Secure ? 'https' : 'http'}://${repoName}/downloads/medias/${fixedEncodeURIComponent(file)}`;
 		if (await HTTP.head(mediaFile)) up = true;
 	}
