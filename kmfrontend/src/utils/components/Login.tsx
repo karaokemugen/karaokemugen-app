@@ -34,7 +34,9 @@ function Login() {
 			: ''
 	);
 	const [activeView, setActiveView] = useState<'login' | 'signup' | 'welcome' | 'guest'>('welcome');
-	const [onlineSwitch, setOnlineSwitch] = useState(true);
+	const [onlineSwitch, setOnlineSwitch] = useState(
+		context.globalState.settings.data.config?.Online.RemoteUsers.Enabled !== false
+	);
 	const [forgotPassword, setForgotPassword] = useState(false);
 	const [login, setLogin] = useState('');
 	const [password, setPassword] = useState('');
