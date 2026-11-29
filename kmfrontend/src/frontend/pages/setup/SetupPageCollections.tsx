@@ -37,6 +37,11 @@ function SetupPageCollections() {
 
 	const getCollections = async () => {
 		const result = await commandBackend(WS_CMD.GET_COLLECTIONS);
+		if (result.availableCollections.length === 0) {
+			// Skip step when there are no collections
+			navigate('/setup/remote', { replace: true }); // Replace url to avoid getting stuck when navigating back
+			return;
+		}
 		const settings = await commandBackend(WS_CMD.GET_SETTINGS);
 		setCollections(result.availableCollections);
 		setCollectionsEnabled({ ...settings.config.Karaoke.Collections, ...result.defaults });
