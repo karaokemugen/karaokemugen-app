@@ -268,6 +268,7 @@ function Playlist(props: IProps) {
 		clearScrollToIndex();
 		if (!isPlaylistInProgress && (!isRowLoaded(startIndex) || !isRowLoaded(endIndex))) {
 			const index = !isRowLoaded(startIndex) ? startIndex : endIndex;
+			if (index >= data.infos.count) return; // List size can be smaller after changing search filters
 			data.infos.from = Math.floor(index / chunksize) * chunksize;
 			data.infos.to =
 				data.infos.from + (Math.ceil(endIndex / chunksize) - Math.floor(startIndex / chunksize)) * chunksize;
@@ -1099,7 +1100,7 @@ function Playlist(props: IProps) {
 
 	useDeferredEffect(() => {
 		if (!stopUpdate) {
-			if (!isNonStandardPlaylist(getPlaylistInfo(props.side, context)?.plaid) && data) data.infos.from = 0;
+			if (data) data.infos.from = 0;
 			scrollToIndex(0);
 			getPlaylist(searchType);
 		}
