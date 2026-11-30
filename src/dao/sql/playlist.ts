@@ -2,9 +2,9 @@
 import { DownloadedStatus } from '../../lib/types/database/download.js';
 
 const intermissionsDuration = `
-		+ (floor((pc.pos - ppos.pos + :songsBeforeJingle) / :songsBetweenJingles) * :jinglesDuration)
-		+ (floor((pc.pos - ppos.pos + :songsBeforeSponsor) / :songsBetweenSponsors) * :sponsorsDuration)
-		+ ((pc.pos - ppos.pos) * :pauseDuration)
+		+ (floor((pc.pos - COALESCE(ppos.pos, 0) + :songsBeforeJingle) / :songsBetweenJingles) * :jinglesDuration)
+		+ (floor((pc.pos - COALESCE(ppos.pos, 0) + :songsBeforeSponsor) / :songsBetweenSponsors) * :sponsorsDuration)
+		+ ((pc.pos - COALESCE(ppos.pos, 0)) * :pauseDuration)
 
 `;
 
@@ -203,7 +203,7 @@ UPDATE playlist SET time_left = (
 		WHERE playlist_content.fk_plaid = :plaid
 		AND playlist_content.pos >= COALESCE(ppos.pos,0)
 	)
-FROM playing_pos ppos, last_pos pc
+FROM last_pos pc LEFT JOIN playing_pos ppos ON TRUE
 WHERE pk_plaid = :plaid;
 `;
 
