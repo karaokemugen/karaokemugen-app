@@ -138,6 +138,7 @@ function Playlist(props: IProps) {
 	const virtuoso = useRef(null);
 	const plaid = useRef<string>(getPlaylistInfo(props.side, context)?.plaid);
 	const timer = useRef<NodeJS.Timeout>(undefined);
+	const latestGetPlaylistRequestIndex = useRef(0);
 
 	const quizRanking = context.globalState.settings.data.state.quiz.running && props.quizRanking;
 	const isAdmin = props.scope === 'admin';
@@ -496,6 +497,9 @@ function Playlist(props: IProps) {
 		param.from = data?.infos?.from > 0 && data?.infos?.to > 0 && data.infos.to - data.infos.from > 0 ? data.infos.from : 0;
 		param.size = data?.infos?.from > 0 && data?.infos?.to > 0 && data.infos.to - data.infos.from > 0 ? data.infos.to - data.infos.from : chunksize;
 
+		if (param.from === 0) latestGetPlaylistRequestIndex.current++; // From 0 indicates new search request and not chunk (scroll) request
+		const currentRequestIndex = latestGetPlaylistRequestIndex.current;
+
 		param.blacklist = true;
 		param.parentsOnly =
 			!isAdmin &&
@@ -518,8 +522,8 @@ function Playlist(props: IProps) {
 				return;
 			}
 			const karas = (await commandBackend(url, param)) as KaraList;
-			// Check if the plaid is still relevant after request
-			if (loadingPlaid !== plaid.current) return;
+			// Check if the plaid and the search are still relevant after request
+			if (loadingPlaid !== plaid.current || currentRequestIndex !== latestGetPlaylistRequestIndex.current) return;
 
 			if (karas.infos?.from > 0) {
 				if (karas.infos.from < data.content.length) {
