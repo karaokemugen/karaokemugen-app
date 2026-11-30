@@ -191,7 +191,7 @@ async function checkPaths() {
 		logger.debug('Directory checks complete', { service });
 	} catch (err) {
 		errorStep(i18next.t('ERROR_INIT_PATHS'));
-		throw err instanceof ErrorKM ? ErrorKM : new ErrorKM('INIT_ERROR', 500, true) ;
+		throw err instanceof ErrorKM ? err : new ErrorKM('INIT_ERROR', 500, true) ;
 	} finally {
 		profile('checkPaths');
 	}
