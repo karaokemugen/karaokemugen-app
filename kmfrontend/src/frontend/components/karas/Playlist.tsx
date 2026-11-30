@@ -62,7 +62,6 @@ window.addEventListener('error', e => {
 });
 
 const chunksize = 400;
-let timer: NodeJS.Timeout;
 
 interface IProps {
 	scope: 'admin' | 'public';
@@ -138,6 +137,7 @@ function Playlist(props: IProps) {
 	const [refreshLibraryBanner, setRefreshLibraryBanner] = useState(false);
 	const virtuoso = useRef(null);
 	const plaid = useRef<string>(getPlaylistInfo(props.side, context)?.plaid);
+	const timer = useRef<NodeJS.Timeout>(undefined);
 
 	const quizRanking = context.globalState.settings.data.state.quiz.running && props.quizRanking;
 	const isAdmin = props.scope === 'admin';
@@ -273,8 +273,8 @@ function Playlist(props: IProps) {
 			data.infos.to =
 				data.infos.from + (Math.ceil(endIndex / chunksize) - Math.floor(startIndex / chunksize)) * chunksize;
 			setData(data);
-			if (timer) clearTimeout(timer);
-			timer = setTimeout(getPlaylist, 1000);
+			clearTimeout(timer.current);
+			timer.current = setTimeout(getPlaylist, 1000);
 		}
 	};
 
@@ -452,6 +452,7 @@ function Playlist(props: IProps) {
 			year: 'y',
 			tag: 't',
 		};
+		clearTimeout(timer.current);
 		setRefreshLibraryBanner(false);
 		setPlaylistInProgress(true);
 		const loadingPlaid = getPlaylistInfo(props.side, context)?.plaid;
