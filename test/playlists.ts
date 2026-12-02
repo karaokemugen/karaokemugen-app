@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import lodash from 'lodash';
 
+import { DBKaraTag } from '../src/lib/types/database/kara.js';
 import { DBPLC } from '../src/lib/types/database/playlist.js';
 import { PlaylistExport } from '../src/lib/types/playlist.js';
 import { uuidRegexp } from '../src/lib/utils/constants.js';
@@ -109,7 +110,7 @@ describe('Playlists', () => {
 
 	it('Get specific karaoke in a playlist', async () => {
 		const data = await commandBackend(token, 'getPLC', {
-			plc_id: 1,
+			plc_id: PLCID,
 		});
 		testKara(data, { tagDetails: 'full', plcDetail: true, plc: true });
 	});
@@ -420,6 +421,58 @@ describe('Playlists', () => {
 		const data = await commandBackend(token, 'getPlaylists');
 		const plIDs = data.map(pl => pl.plaid);
 		expect(plIDs).to.not.include(publicPlaylistID);
+	});
+
+	let automixID: number;
+
+	it('Generate a automix playlist', async () => {
+		const data = {
+			filters: {
+				years: [2009],
+			},
+			limitType: 'duration',
+			limitNumber: 20,
+		};
+		const body = await commandBackend(token, 'createAutomix', data);
+		expect(body.plaid).to.not.be.NaN;
+		expect(body.playlist_name).to.include('AutoMix');
+		automixID = body.plaid;
+	});
+
+	it('Verify automix exists and has one song', async () => {
+		const data = await commandBackend(token, 'getPlaylistContents', { plaid: automixID });
+		expect(data.content).to.have.lengthOf.greaterThanOrEqual(1);
+		expect(data.infos.count).to.be.greaterThanOrEqual(1);
+	});
+
+	it('Generate a automix playlist with a song limit', async () => {
+		const data = {
+			filters: {
+				years: [2009],
+			},
+			limitType: 'songs',
+			limitNumber: 1,
+		};
+		const body = await commandBackend(token, 'createAutomix', data);
+		const playlist = await commandBackend(token, 'getPlaylistContents', { plaid: body.plaid });
+		expect(playlist.content).to.have.lengthOf(1);
+		expect(playlist.content[0].year).to.be.equal(2009);
+	});
+
+	it('Generate a automix playlist with a tag filter', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const singer = kara.singers[0];
+		const data = {
+			filters: {
+				tags: [{ tid: singer.tid, type: 2 }],
+			},
+		};
+		const body = await commandBackend(token, 'createAutomix', data);
+		const playlist = await commandBackend(token, 'getPlaylistContents', { plaid: body.plaid });
+		expect(playlist.content.length).to.be.at.least(1);
+		for (const plc of playlist.content) {
+			expect(plc.singers.map((t: DBKaraTag) => t.tid)).to.include(singer.tid);
+		}
 	});
 
 	it('Add song to whitelist', async () => {
