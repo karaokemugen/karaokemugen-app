@@ -1,6 +1,6 @@
-# [10.0.12] - 2026-11-27
+# [10.0.13] - 2026-12-02
 
-Bugfix release
+BIG Bugfix release. Thanks to @Lemio for a lot of those fixes
 
 ## Added
 
@@ -10,6 +10,9 @@ Bugfix release
 
 - [Users] Include songs of disabled repositories when exporting favorites
 - [Users] Application has been made lighter due to various optimizations
+- [Operators] Collection setup step is skipped when there's no collection during initial setup
+- [Operators] Changed positions of buttons and text in some initial setu pages
+- [Operators] Minimum macOS version is now Ventura (13.0, 2022)
 - [Operators] AppImage is now better compressed (with xz)
 - [Operators] Unify tutorial buttons and reorder items related to top bar (#1832)
 - [Operators] Bottom buttons are now centered properly
@@ -35,6 +38,21 @@ Bugfix release
 - [Users] Using random filenames for avatar downloads should fix issues when fetching them
 - [Users] Current avatar is now kept if setting a new one fails
 - [Users] Fixed inverted player state on the public page
+- [Users] Fallback language is now used when the user has no recognized language
+- [Users] Keep profile page open when it has errors
+- [Operators] Blacklist is correctly updated when playlist import overwrites whitelist
+- [Operators] Avoid playling non-existant playlist media files to avoid stuck player
+- [Operators] Keep song orders when copying karas between playlists
+- [Operators] Keep the smart limit of imported playlists
+- [Operators] Fixed blacklist not being updated correctly when whitelist changes
+- [Operators] Load playlist medias that are provided by users outside of the repo folders
+- [Operators] Only use remote previews for online repositories
+- [Operators] Fixed updating playlist duration when no song is marked as current
+- [Operators] Fixed search race condition by ignoring older request results
+- [Operators] Keep one list timer for the different playlist panels
+- [Operators] Fixed empty song list when searching after scrolling down
+- [Operators] Fixed repository information when going back during setup
+- [Operators] Fixed lost focus on the repository name field while typing
 - [Operators] Fixed several input validation errors
 - [Operators] Fixed memory leak when playlist is being redrawn
 - [Operators] Fixed loudnorm graph for ffmpeg 7
