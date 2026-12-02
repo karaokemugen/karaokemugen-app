@@ -325,11 +325,12 @@ export async function initConfig(argv: any) {
 		publicConfig.App.InstanceID = 'xxxxx';
 		publicConfig.Online.RemoteAccess.Token = 'xxxxx';
 		for (const repo of publicConfig.System.Repositories) {
-			if (repo.MaintainerMode) {
-				if (repo.FTP?.Password) repo.FTP.Password = 'xxxxx';
-				if (repo.SFTP?.Password) repo.SFTP.Password = 'xxxxx';
-				if (repo.Git?.Password) repo.Git.Password = 'xxxxx';
-			}
+			if (repo.FTP?.Username) repo.FTP.Username = 'xxxxx';
+			if (repo.FTP?.Password) repo.FTP.Password = 'xxxxx';
+			if (repo.SFTP?.Username) repo.SFTP.Username = 'xxxxx';
+			if (repo.SFTP?.Password) repo.SFTP.Password = 'xxxxx';
+			if (repo.Git?.Password) repo.Git.Password = 'xxxxx';
+			if (repo.Git?.Email) repo.Git.Email = 'xxxxx';
 		}
 		logger.debug('Loaded configuration', { service, obj: publicConfig });
 		await checkBinaries(getConfig());

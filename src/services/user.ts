@@ -634,7 +634,7 @@ export async function initUserSystem() {
 		.filter(u => u.type === 0 && u.login !== 'admin')
 		// Sort by last login at in descending order.
 		.sort((a, b) => (a.last_login_at < b.last_login_at ? 1 : -1));
-	logger.debug('Admin users', { service, obj: JSON.stringify(adminUsers) });
+	logger.debug('Admin users', { service, obj: JSON.stringify(adminUsers.map(u => u.login)) });
 	sentry.setUser(adminUsers[0]?.login || 'admin');
 
 	// Init user cache

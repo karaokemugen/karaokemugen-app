@@ -149,6 +149,7 @@ export async function createRemoteUser(user: User) {
 		});
 		startSub(login, instance);
 	} catch (err) {
+		if (err.config?.data) err.config.data = 'xxx'; // The request body contains the password and email
 		logger.debug(`Got error when create remote user ${login}`, { service, obj: err });
 		throw new ErrorKM('USER_CREATE_ERROR_ONLINE', 500);
 	}

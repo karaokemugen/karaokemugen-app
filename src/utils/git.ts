@@ -110,7 +110,11 @@ export default class Git {
 				`core.sshCommand=ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile="${this.knownHostsFile}" -i "${this.keyFile}"`
 			);
 		}
-		logger.debug(`Git options: ${JSON.stringify(simpleGitOpts)}`, { service, obj: simpleGitOpts });
+		const redactedGitOpts = { 
+			...simpleGitOpts, 
+			config: simpleGitOpts.config.filter(c => !c.startsWith('user.')) // Contains user information like username or e-mail
+		}; 
+		logger.debug(`Git options: ${JSON.stringify(redactedGitOpts)}`, { service, obj: redactedGitOpts });
 		this.git = simpleGit(simpleGitOpts);
 		if (configChanged) {
 			logger.info('Setting remotes', { service });
