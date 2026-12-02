@@ -1292,19 +1292,24 @@ export async function editPLC(plc_ids: number[], params: PLCEditParams, refresh 
 			// If -1 move the song right after the one playing.
 			const plc = plcs[0];
 			plsUpdated.add(plc.plaid);
+			const plContents = await selectPlaylistContentsMicro(plc.plaid);
+			const playingPLC = plContents.find(pc => pc.flag_playing);
 			if (params.pos === -1) {
-				const pl = pls.find(p => p.plaid === plc.plaid);
-				const plContents = await selectPlaylistContentsMicro(plc.plaid);
-				const playingPLC = plContents.find(pc => pc.plcid === pl.plcid_playing);
 				params.pos = playingPLC?.pos + 1;
 			}
+			const oldPos = plContents.find(pc => pc.plcid === plc.plcid)?.pos;
+			const playingPosChanged =
+				playingPLC &&
+				(plc.plcid === playingPLC.plcid || (oldPos < playingPLC.pos) !== (params.pos <= playingPLC.pos));
 			await shiftPosInPlaylist(plc.plaid, params.pos, 1);
 			await updatePos(plc.plcid, params.pos);
 			await reorderPlaylist(plc.plaid);
-			const currentSong = getState().player.currentSong;
-			// If our new PLC has a position higher or equal than the current song pos in state, we need to update getCurrentSong's position
-			if (currentSong && currentSong.pos <= params.pos && plc.plaid === getState().currentPlaid) {
-				setState({ player: { currentSong: await getCurrentSong() } });
+			if (playingPosChanged) {
+				await updatePlaylistDuration(plc.plaid);
+				const currentSong = getState().player.currentSong;
+				if (currentSong && plc.plaid === getState().currentPlaid) {
+					setState({ player: { currentSong: await getCurrentSong() } });
+				}
 			}
 			if (plc.plaid === getState().currentPlaid) {
 				writeStreamFiles('next_song_name_and_requester');
