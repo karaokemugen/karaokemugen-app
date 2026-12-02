@@ -69,6 +69,45 @@ describe('Main', () => {
 		}
 		expect(data.fullPath).to.be.a('string');
 	});
+
+	it('Get frontend migrations', async () => {
+		const data = await commandBackend(token, 'getMigrationsFrontend');
+		expect(data.length).to.be.at.least(1);
+		for (const mig of data) {
+			expect(mig.name).to.be.a('string');
+			expect(mig.flag_done).to.be.a('boolean');
+		}
+	});
+
+	it('Edit a frontend migration', async () => {
+		let data = await commandBackend(token, 'getMigrationsFrontend');
+		const mig = { name: data[0].name, flag_done: !data[0].flag_done };
+		await commandBackend(token, 'setMigrationsFrontend', { mig });
+		data = await commandBackend(token, 'getMigrationsFrontend');
+		expect(data.find((m: any) => m.name === mig.name).flag_done).to.be.equal(mig.flag_done);
+	});
+
+	it('Get versions', async () => {
+		const data = await commandBackend(token, 'getElectronVersions');
+		expect(data.electron).to.be.a('string');
+		expect(data.node).to.be.a('string');
+	});
+
+	it('Get displays', async () => {
+		const data = await commandBackend(token, 'getDisplays');
+		expect(data).to.be.an('array');
+	});
+
+	it('Get remote access status', async () => {
+		const data = await commandBackend(token, 'getRemoteData');
+		expect(data.active).to.be.a('boolean');
+	});
+
+	it('Backup settings', async () => {
+		const data = await commandBackend(token, 'backupSettings');
+		expect(data.code).to.be.equal(200);
+	});
+
 	it('Put interface in closed mode and test an API', async () => {
 		await commandBackend(token, 'updateSettings', { setting: { Frontend: { Mode: 0 } } });
 		const publicToken = await getToken('publicTest');
