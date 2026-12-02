@@ -73,7 +73,17 @@ describe('Main', () => {
 		await commandBackend(token, 'updateSettings', { setting: { Frontend: { Mode: 0 } } });
 		const publicToken = await getToken('publicTest');
 		const data = await commandBackend(publicToken, 'getKara', { kid: allKIDs[0] }, true);
-		expect(data.code === 503);
+		expect(data.code).to.be.equal(503);
+	});
+	it('Put interface in limited mode and add a karaoke Error 503', async () => {
+		await commandBackend(token, 'updateSettings', { setting: { Frontend: { Mode: 1 } } });
+		const publicToken = await getToken('publicTest');
+		// Songs can still be viewed
+		const kara = await commandBackend(publicToken, 'getKara', { kid: allKIDs[0] });
+		expect(kara.kid).to.be.equal(allKIDs[0]);
+		const data = await commandBackend(publicToken, 'addKaraToPublicPlaylist', { kids: [allKIDs[0]] }, true);
+		expect(data.code).to.be.equal(503);
+		expect(data.message.code).to.be.equal('WEBAPPMODE_CLOSED_API_MESSAGE');
 	});
 	it('Return interface to open mode', async () => {
 		const data = { setting: { Frontend: { Mode: 2 } } };
