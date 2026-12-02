@@ -42,6 +42,24 @@ describe('Karas information', () => {
 		}
 	});
 
+	it('Get songs up to a duration', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const data = await commandBackend(token, 'getKaras', { q: `durS:${kara.duration}`, size: 100 });
+		expect(data.content.length).to.be.at.least(1);
+		for (const k of data.content) {
+			expect(k.duration).to.be.at.most(kara.duration);
+		}
+	});
+
+	it('Get songs from a duration', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const data = await commandBackend(token, 'getKaras', { q: `durL:${kara.duration}`, size: 100 });
+		expect(data.content.length).to.be.at.least(1);
+		for (const k of data.content) {
+			expect(k.duration).to.be.at.least(kara.duration);
+		}
+	});
+
 	it('Get songs in most recent order', async () => {
 		const data = await commandBackend(token, 'getKaras', { order: 'recent', size: 400 });
 		const dateList = data.content.map((k: DBKara) => k.created_at);
