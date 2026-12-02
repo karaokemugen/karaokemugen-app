@@ -20,7 +20,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import i18next from 'i18next';
-import { MouseEvent as MouseEventReact, useContext, useState } from 'react';
+import { MouseEvent as MouseEventReact, useContext, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 
 import { DBPL } from '../../../../../src/types/database/playlist';
@@ -70,7 +70,7 @@ interface IProps {
 }
 
 function PlaylistHeader(props: IProps) {
-	let timer: NodeJS.Timeout;
+	const timer = useRef<NodeJS.Timeout>(undefined);
 
 	const context = useContext(GlobalContext);
 	const [tagType, setTagType] = useState(2);
@@ -167,8 +167,8 @@ function PlaylistHeader(props: IProps) {
 
 	const changeFilterValue = e => {
 		setSearchFilter(e.target.value);
-		if (timer) clearTimeout(timer);
-		timer = setTimeout(
+		clearTimeout(timer.current);
+		timer.current = setTimeout(
 			() => setFilterValue(context.globalDispatch, e.target.value, props.side, playlist?.plaid),
 			1000
 		);

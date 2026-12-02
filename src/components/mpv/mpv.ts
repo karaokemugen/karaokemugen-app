@@ -18,6 +18,7 @@ import { PlaylistMediaType } from '../../lib/types/playlistMedias.js';
 import { getConfig, resolvedPath, resolvedPathRepos, setConfig } from '../../lib/utils/config.js';
 import { supportedFiles } from '../../lib/utils/constants.js';
 import { Timer } from '../../lib/utils/date.js';
+import { mediaHasVideoStream } from '../../lib/utils/ffmpeg.js';
 import { fileExists, replaceExt, resolveFileInDirs } from '../../lib/utils/files.js';
 import HTTP, { fixedEncodeURIComponent } from '../../lib/utils/http.js';
 import { convert1LangTo2B } from '../../lib/utils/langs.js';
@@ -83,7 +84,7 @@ async function resolveMediaURL(file: string, repoName: string): Promise<string> 
 	// We test if the MediasHost allows us to reach a file. If not we try the song's repository.
 	if (conf.Online.MediasHost) {
 		if (await HTTP.head(mediaFile)) up = true;
-	} else {
+	} else if (repo.Online && repo.Enabled) {
 		mediaFile = `${repo.Secure ? 'https' : 'http'}://${repoName}/downloads/medias/${fixedEncodeURIComponent(file)}`;
 		if (await HTTP.head(mediaFile)) up = true;
 	}
@@ -331,6 +332,10 @@ export function defineMPVEnv() {
 	if (process.platform === 'linux') {
 		const state = getState();
 		env.LD_LIBRARY_PATH = dirname(state.binPath.mpv);
+
+		// Linux memory optimizations: release or re-use allocated memory instead of requesting more after each media
+		if (!env.MALLOC_ARENA_MAX) env.MALLOC_ARENA_MAX = '2';
+		if (!env.MALLOC_MMAP_THRESHOLD_) env.MALLOC_MMAP_THRESHOLD_ = '131072';
 	}
 	return env;
 }
@@ -616,8 +621,10 @@ export class Players {
 	}
 
 	async displayQRCode() {
+		const qrCode = lavfiGenerator.genLavfiQRCode(false);
+		if (!qrCode) return;
 		await this.exec({
-			command: ['set_property', 'lavfi-complex', `${lavfiGenerator.genLavfiQRCode(false)}[vo]`],
+			command: ['set_property', 'lavfi-complex', `${qrCode}[vo]`],
 		});
 	}
 
@@ -765,10 +772,8 @@ export class Players {
 		logger.debug('Play event triggered', { service });
 		await this.ensureRunning();
 		playerState.playing = true;
-		if (getConfig().Player.AudioOnlyExperience) {
-			// In case of audio-only experience we switch video track to 2 (still image)
-			playerState.currentVideoTrack = 2;
-		}
+		// In case of audio-only experience we switch video track to 2 (still image)
+		playerState.currentVideoTrack = getConfig().Player.AudioOnlyExperience ? 2 : 1;
 		profile('mpvPlay');
 		let mediaFile: string;
 		let subFile: string;
@@ -850,11 +855,25 @@ export class Players {
 			options['force-window'] = 'yes';
 			options['image-display-duration'] = 'inf';
 			options.vid = '1';
-			// Redefine the lavfi-complex filter because we're currently running on video track 2 if audio-only experience is enabled
-			if (getConfig().Player.AudioOnlyExperience) {
-				playerState.currentVideoTrack = 1;
-				options['lavfi-complex'] = await lavfiGenerator.genLavfiComplex(song, showVideo);
-			}
+		}
+		
+		// Check whether the media has a video stream or an embedded cover image. 
+		// If there is, the km background image is on track 2, otherwise track 1.
+		let noVideoTrack = id3tags ? !id3tags.image : supportedFiles.audio.some(ext => mediaFile.endsWith(`.${ext}`));
+		if (!id3tags && playerState.currentVideoTrack === 2 && !onlineMedia) {
+			const hasVideo = await mediaHasVideoStream(mediaFile);
+			if (hasVideo !== undefined) noVideoTrack = !hasVideo;
+		}
+		// Redefine the lavfi-complex filter because we're currently running on video track 2 if audio-only experience is enabled
+		if (playerState.currentVideoTrack === 2 && noVideoTrack) {
+			playerState.currentVideoTrack = 1;
+			options['lavfi-complex'] = await lavfiGenerator.genLavfiComplex(song, showVideo);
+		}
+		
+		// Select track 1 directly instead of letting video go through filter, when video is not in lavfi-complex (avoids extra cpu routing)
+		if (!options['lavfi-complex']?.includes('[vo]')) {
+			if (playerState.currentVideoTrack === 2) options['lavfi-complex'] += ';[vid2]null[vo]';
+			else options.vid = '1';
 		}
 		options.start = start.toString();
 		if (config.Player.BlurVideoOnWarningTag === true || playerState.blurVideo === true) {
@@ -924,7 +943,7 @@ export class Players {
 	async playMedia(mediaType: PlaylistMediaType) {
 		const conf = getConfig();
 		const media = getSingleMedia(mediaType);
-		if (media) {
+		if (media && (await fileExists(media.filename))) {
 			logger.debug(`Playing ${mediaType}: ${media.filename}`, { service });
 			const options: any = {
 				'force-media-title': mediaType,
@@ -1212,14 +1231,34 @@ export class Players {
 			if (typeof options.Speed === 'number' && typeof options.Pitch === 'number') {
 				throw new Error("Pitch and speed can't currently be set at the same time");
 			}
+
+			// MPV 0.39 and later have native pitch property that keeps audio and video in sync
+			// Legacy parameters for the older versions can cause desync to about 0.3s
+			const mpvVersion = getState().player?.version;
+			const mpvHasNativePitch = !!semver.valid(mpvVersion) && semver.gte(mpvVersion, '0.39.0');
+
 			if (typeof options.Pitch === 'number') {
 				const paramSpeed = 1.0 + options.Pitch / 16.0;
-				await this.exec({ command: ['set_property', 'audio-pitch-correction', 'no'] });
-				await this.exec({ command: ['set_property', 'af', `scaletempo:scale=1/${paramSpeed}`] });
-				await this.exec({ command: ['set_property', 'speed', paramSpeed] });
+				if (mpvHasNativePitch) {
+					await this.exec({ command: ['set_property', 'audio-pitch-correction', 'yes'] });
+					await this.exec({ command: ['set_property', 'speed', 1] });
+					await this.exec({ command: ['set_property', 'pitch', paramSpeed] });
+				} else {
+					// Keep backward compatibility
+					await this.exec({ command: ['set_property', 'audio-pitch-correction', 'no'] });
+					await this.exec({ command: ['set_property', 'af', `scaletempo:scale=1/${paramSpeed}`] });
+					await this.exec({ command: ['set_property', 'speed', paramSpeed] });
+					logger.warn(`Using old pitch correction (mpv <0.39), expect slight audio / video desync`, { service });
+				}
 				playerState.pitch = options.Pitch;
 				playerState.speed = 100;
 			} else if (typeof options.Speed === 'number') {
+				if (mpvHasNativePitch) {
+					await this.exec({ command: ['set_property', 'pitch', 1] });
+				} else if (playerState.pitch) {
+					logger.info(`Using old pitch correction (mpv <0.39), expect slight audio / video desync`, { service });
+					await this.exec({ command: ['set_property', 'af', ''] });
+				}
 				await this.exec({ command: ['set_property', 'audio-pitch-correction', 'yes'] });
 				await this.exec({ command: ['set_property', 'speed', options.Speed / 100] });
 				playerState.speed = options.Speed;
@@ -1320,7 +1359,8 @@ export class Players {
 		return playerState;
 	}
 
-	tickDisplay() {
+	async tickDisplay() {
+		await waitForLockRelease();
 		this.exec({
 			command: ['expand-properties', 'osd-overlay', 1, 'ass-events', this.messages?.getText() || ''],
 		}).catch(err => {

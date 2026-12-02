@@ -1,3 +1,4 @@
+import { execa } from 'execa';
 import i18n from 'i18next';
 import retry from 'p-retry';
 import { resolve } from 'path';
@@ -86,8 +87,9 @@ export class Player {
 			`--volume=${+conf.Player.Volume}`,
 			`--audio-delay=${(conf.Player.AudioDelay && +conf.Player.AudioDelay / 1000) || 0}`,
 			'--autoload-files=no',
+			'--tls-verify=no', // TLS verification is enabled by default (since 0.42) and breaks media streaming on distros where no CA store is found
 			// '--input-default-bindings=no', // This disables mpv's own bindings completely
-			`--config-dir=${resolvedPath('Temp')}`,
+			`--config-dir=${resolve(resolvedPath('Temp'), 'mpv')}`,
 			`--sub-fonts-dir=${resolvedPath('Fonts')}`,
 			`--sub-visibility=${playerState.showSubs ? 'yes' : 'no'}`,
 			isMpvGreaterThan39() ? '--sub-ass-use-video-data=none' : '--sub-ass-vsfilter-aspect-compat=no',
@@ -101,6 +103,13 @@ export class Player {
 			'--osd-bar=no',
 			'--osc=no'
 		];
+
+		if (process.platform === 'linux') {
+			// libass picks fontconfig's first "sans-serif" font without checking the language, so a font with the wrong charset could be taken (happens on Fedora 45)
+			// fc-match finds the correct default one on Linux. Windows and macOS are not affected by this issue
+			const font = (await execa('fc-match', ['-f', '%{family[0]}', 'sans-serif'], { reject: false })).stdout?.trim();
+			if (font) mpvArgs.push(`--osd-font=${font}`);
+		}
 
 		if (options.monitor) {
 			mpvArgs.push('--mute=yes', '--reset-on-next-file=pause,loop-file,audio-files,aid,sid,mute', '--ao=null');
@@ -154,6 +163,9 @@ export class Player {
 
 		if (conf.Player.mpvVideoOutput) {
 			mpvArgs.push(`--vo=${conf.Player.mpvVideoOutput}`);
+		} else if (process.platform === 'linux') {
+			// Use faster gpu renderer instead of mpv's default gpu-next since we don't need advanced HDR handling
+			mpvArgs.push('--vo=gpu,');
 		}
 
 		// Testing if string exists or is not empty

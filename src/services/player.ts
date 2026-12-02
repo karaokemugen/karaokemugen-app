@@ -481,6 +481,7 @@ export async function sendCommand(command: PlayerCommand, options: any) {
 			await setAudioDevicePlayer(options);
 		} else if (command === 'setVolume') {
 			if (isNaN(options)) throw new ErrorKM('INVALID_DATA', 400, false);
+			if (options > 100 || options < 0) throw new ErrorKM('INVALID_DATA', 400, false);
 			await setVolumePlayer(options);
 		} else if (command === 'setAudioDelay') {
 			if ((options && isNaN(options)) || options > 5000 || options < -5000)
@@ -525,7 +526,7 @@ export async function initPlayer() {
 		profile('copyBackgrounds');
 		const state = getState();
 		// Copy the input.conf file to modify mpv's default behaviour, namely with mouse scroll wheel
-		const tempInput = resolve(resolvedPath('Temp'), 'input.conf');
+		const tempInput = resolve(resolvedPath('Temp'), 'mpv', 'input.conf');
 		logger.debug(`Copying input.conf to ${tempInput}`, { service });
 		await copy(resolve(state.resourcePath, 'assets/input.conf'), tempInput);
 

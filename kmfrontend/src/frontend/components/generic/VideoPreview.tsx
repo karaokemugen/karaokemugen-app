@@ -30,7 +30,7 @@ export default function VideoPreview(props: Props) {
 			}
 		},
 		[props.kara.kid],
-		isRemote() || props.kara.download_status !== 'DOWNLOADED'
+		(isRemote() || props.kara.download_status !== 'DOWNLOADED') && isRepoOnline(context, props.kara.repository)
 			? `${getProtocolForOnline(context, props.kara.repository)}://${props.kara.repository}/downloads/medias/${props.kara.mediafile}`
 			: `/medias/${props.kara.mediafile}`
 	);

@@ -2,9 +2,9 @@
 import { DownloadedStatus } from '../../lib/types/database/download.js';
 
 const intermissionsDuration = `
-		+ (floor((pc.pos - ppos.pos + :songsBeforeJingle) / :songsBetweenJingles) * :jinglesDuration)
-		+ (floor((pc.pos - ppos.pos + :songsBeforeSponsor) / :songsBetweenSponsors) * :sponsorsDuration)
-		+ ((pc.pos - ppos.pos) * :pauseDuration)
+		+ (floor((pc.pos - COALESCE(ppos.pos, 0) + :songsBeforeJingle) / :songsBetweenJingles) * :jinglesDuration)
+		+ (floor((pc.pos - COALESCE(ppos.pos, 0) + :songsBeforeSponsor) / :songsBetweenSponsors) * :sponsorsDuration)
+		+ ((pc.pos - COALESCE(ppos.pos, 0)) * :pauseDuration)
 
 `;
 
@@ -87,6 +87,10 @@ INSERT INTO playlist(
 	flag_fallback,
 	flag_smart,
 	type_smart,
+	flag_smartlimit,
+	smart_limit_number,
+	smart_limit_order,
+	smart_limit_type,
 	fk_login,
 	time_left,
 	slug,
@@ -110,6 +114,10 @@ VALUES(
 	:flag_fallback,
 	:flag_smart,
 	:type_smart,
+	:flag_smartlimit,
+	:smart_limit_number,
+	:smart_limit_order,
+	:smart_limit_type,
 	:username,
 	0,
 	:slug,
@@ -195,7 +203,7 @@ UPDATE playlist SET time_left = (
 		WHERE playlist_content.fk_plaid = :plaid
 		AND playlist_content.pos >= COALESCE(ppos.pos,0)
 	)
-FROM playing_pos ppos, last_pos pc
+FROM last_pos pc LEFT JOIN playing_pos ppos ON TRUE
 WHERE pk_plaid = :plaid;
 `;
 
@@ -487,7 +495,7 @@ SELECT
   array_remove((SELECT array_agg(DISTINCT fk_kid_child) FROM kara_relation WHERE fk_kid_parent = ANY (array_remove(array_agg(DISTINCT krc.fk_kid_parent), null))), ak.pk_kid) AS siblings,
   pc.criterias
 FROM playlist_content AS pc
-INNER JOIN playlist AS pl ON pl.pk_plaid = :current_plaid
+INNER JOIN playlist AS pl ON pl.pk_plaid = pc.fk_plaid
 INNER JOIN all_karas AS ak ON pc.fk_kid = ak.pk_kid
 LEFT OUTER JOIN kara_relation krp ON krp.fk_kid_parent = ak.pk_kid
 LEFT OUTER JOIN kara_relation krc ON krc.fk_kid_child = ak.pk_kid

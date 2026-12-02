@@ -8,6 +8,8 @@ import debounce from 'lodash/debounce';
 import {
 	Fragment,
 	PropsWithChildren,
+	ReactNode,
+	RefObject,
 	useCallback,
 	useContext,
 	useEffect,
@@ -60,7 +62,6 @@ window.addEventListener('error', e => {
 });
 
 const chunksize = 400;
-let timer: NodeJS.Timeout;
 
 interface IProps {
 	scope: 'admin' | 'public';
@@ -84,6 +85,28 @@ interface KaraList {
 		to: number;
 	};
 }
+
+const callRef = (ref: RefObject<() => ReactNode>) => () => ref.current();
+
+const HeightPreservingItem = ({ children, ...props }: PropsWithChildren) => {
+	const [size, setSize] = useState(0);
+	const knownSize = props['data-known-size'];
+	useEffect(() => {
+		setSize(prevSize => {
+			return knownSize === 0 ? prevSize : knownSize;
+		});
+	}, [knownSize]);
+	return (
+		<div
+			{...props}
+			className="height-preserving-container"
+			//@ts-expect-error check styling in the style tag below
+			style={{ '--child-height': `${size}px` }}
+		>
+			{children}
+		</div>
+	);
+};
 
 function Playlist(props: IProps) {
 	const context = useContext(GlobalContext);
@@ -114,6 +137,8 @@ function Playlist(props: IProps) {
 	const [refreshLibraryBanner, setRefreshLibraryBanner] = useState(false);
 	const virtuoso = useRef(null);
 	const plaid = useRef<string>(getPlaylistInfo(props.side, context)?.plaid);
+	const timer = useRef<NodeJS.Timeout>(undefined);
+	const latestGetPlaylistRequestIndex = useRef(0);
 
 	const quizRanking = context.globalState.settings.data.state.quiz.running && props.quizRanking;
 	const isAdmin = props.scope === 'admin';
@@ -244,12 +269,13 @@ function Playlist(props: IProps) {
 		clearScrollToIndex();
 		if (!isPlaylistInProgress && (!isRowLoaded(startIndex) || !isRowLoaded(endIndex))) {
 			const index = !isRowLoaded(startIndex) ? startIndex : endIndex;
+			if (index >= data.infos.count) return; // List size can be smaller after changing search filters
 			data.infos.from = Math.floor(index / chunksize) * chunksize;
 			data.infos.to =
 				data.infos.from + (Math.ceil(endIndex / chunksize) - Math.floor(startIndex / chunksize)) * chunksize;
 			setData(data);
-			if (timer) clearTimeout(timer);
-			timer = setTimeout(getPlaylist, 1000);
+			clearTimeout(timer.current);
+			timer.current = setTimeout(getPlaylist, 1000);
 		}
 	};
 
@@ -272,26 +298,6 @@ function Playlist(props: IProps) {
 		is_touch_device(),
 		getPlaylistInfo(props.side, context)?.plaid,
 	]);
-
-	const HeightPreservingItem = ({ children, ...props }: PropsWithChildren) => {
-		const [size, setSize] = useState(0);
-		const knownSize = props['data-known-size'];
-		useEffect(() => {
-			setSize(prevSize => {
-				return knownSize === 0 ? prevSize : knownSize;
-			});
-		}, [knownSize]);
-		return (
-			<div
-				{...props}
-				className="height-preserving-container"
-				//@ts-expect-error check styling in the style tag below
-				style={{ '--child-height': `${size}px` }}
-			>
-				{children}
-			</div>
-		);
-	};
 
 	const Item = useCallback(
 		({ provided, index, isDragging }: { provided?: DraggableProvided; index: number; isDragging: boolean }) => {
@@ -356,7 +362,8 @@ function Playlist(props: IProps) {
 
 	const [repoInProgress, setRepoInProgress] = useState(false);
 
-	const noRowsRenderer = useCallback(() => {
+	const noRows = useRef<() => ReactNode>(null);
+	noRows.current = () => { // use a ref so the memoized renderer does not keep old renders
 		const playlistInfo = getPlaylistInfo(props.side, context);
 		return (
 			<>
@@ -400,7 +407,11 @@ function Playlist(props: IProps) {
 				)}
 			</>
 		);
-	}, [getPlaylistInfo(props.side, context)?.plaid, repoInProgress, getFilterValue(props.side)]);
+	};
+	const noRowsRenderer = useMemo(
+		() => callRef(noRows),
+		[getPlaylistInfo(props.side, context)?.plaid, repoInProgress, getFilterValue(props.side)]
+	);
 
 	const playlistContentsUpdatedFromServer = (idPlaylist: string) => {
 		if (getPlaylistInfo(props.side, context)?.plaid === idPlaylist && !stopUpdate) getPlaylist();
@@ -442,6 +453,7 @@ function Playlist(props: IProps) {
 			year: 'y',
 			tag: 't',
 		};
+		clearTimeout(timer.current);
 		setRefreshLibraryBanner(false);
 		setPlaylistInProgress(true);
 		const loadingPlaid = getPlaylistInfo(props.side, context)?.plaid;
@@ -485,6 +497,9 @@ function Playlist(props: IProps) {
 		param.from = data?.infos?.from > 0 && data?.infos?.to > 0 && data.infos.to - data.infos.from > 0 ? data.infos.from : 0;
 		param.size = data?.infos?.from > 0 && data?.infos?.to > 0 && data.infos.to - data.infos.from > 0 ? data.infos.to - data.infos.from : chunksize;
 
+		if (param.from === 0) latestGetPlaylistRequestIndex.current++; // From 0 indicates new search request and not chunk (scroll) request
+		const currentRequestIndex = latestGetPlaylistRequestIndex.current;
+
 		param.blacklist = true;
 		param.parentsOnly =
 			!isAdmin &&
@@ -507,8 +522,8 @@ function Playlist(props: IProps) {
 				return;
 			}
 			const karas = (await commandBackend(url, param)) as KaraList;
-			// Check if the plaid is still relevant after request
-			if (loadingPlaid !== plaid.current) return;
+			// Check if the plaid and the search are still relevant after request
+			if (loadingPlaid !== plaid.current || currentRequestIndex !== latestGetPlaylistRequestIndex.current) return;
 
 			if (karas.infos?.from > 0) {
 				if (karas.infos.from < data.content.length) {
@@ -712,7 +727,7 @@ function Playlist(props: IProps) {
 				const randomKaras = await commandBackend(getPlaylistUrl(), {
 					filter: getFilterValue(props.side),
 					plaid: getPlaylistInfo(props.side, context)?.plaid,
-					random: nbOfRandoms,
+					random: Number(nbOfRandoms),
 					...getSearchTagForAddAll(),
 				});
 				if (randomKaras.content.length > 0) {
@@ -819,20 +834,21 @@ function Playlist(props: IProps) {
 			}
 			setData(data);
 			setSelectAllKarasChecked(false);
+			return true;
 		} catch (_) {
 			// error already display
 		}
 	};
 
-	const transferCheckedKaras = () => {
-		addCheckedKaras();
-		deleteCheckedKaras();
+	const transferCheckedKaras = async () => {
+		// The add unchecks the songs, and they are only removed once it worked
+		const listKara = data?.content.filter(a => a?.checked);
+		if (await addCheckedKaras()) deleteCheckedKaras(null, listKara);
 	};
 
-	const deleteCheckedKaras = async () => {
+	const deleteCheckedKaras = async (_? /* first param is react event */, listKara = data?.content.filter(a => a?.checked) || []) => {
 		let url: WSCmdDefinition<object, void>;
 		let dataApi;
-		const listKara = data?.content.filter(a => a.checked) || [];
 		if (listKara.length === 0) {
 			displayMessage('warning', i18next.t('SELECT_KARAS_REQUIRED'));
 			return;
@@ -1054,13 +1070,13 @@ function Playlist(props: IProps) {
 					);
 					newRepos.push({
 						name: value.Name,
-						url: `http${value.Secure && 's'}://${value.Name}/`,
+						url: `http${value.Secure ? 's' : ''}://${value.Name}/`,
 						suggestUrl: manifest.suggestURL,
 					});
 				} else {
 					newRepos.push({
 						name: value.Name,
-						url: `http${value.Secure && 's'}://${value.Name}/`,
+						url: `http${value.Secure ? 's' : ''}://${value.Name}/`,
 					});
 				}
 			}
@@ -1089,7 +1105,7 @@ function Playlist(props: IProps) {
 
 	useDeferredEffect(() => {
 		if (!stopUpdate) {
-			if (!isNonStandardPlaylist(getPlaylistInfo(props.side, context)?.plaid) && data) data.infos.from = 0;
+			if (data) data.infos.from = 0;
 			scrollToIndex(0);
 			getPlaylist(searchType);
 		}

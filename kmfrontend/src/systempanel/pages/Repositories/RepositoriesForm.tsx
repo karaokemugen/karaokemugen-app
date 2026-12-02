@@ -187,17 +187,20 @@ function RepositoryForm(props: RepositoriesFormProps) {
 		debouncedSearch(nextValue);
 	};
 
-	const NameInput = props => (
-		<div>
-			{onlineMode ? <span>http{secure ? 's' : null}://</span> : null}
-			<Input
-				{...props}
-				style={{ width: '90%' }}
-				placeholder={i18next.t('REPOSITORIES.NAME')}
-				onChange={handleNameChange}
-				disabled={props.repository?.System}
-			/>
-		</div>
+	const NameInput = useCallback(
+		inputProps => (
+			<div>
+				{onlineMode ? <span>http{secure ? 's' : null}://</span> : null}
+				<Input
+					{...inputProps}
+					style={{ width: '90%' }}
+					placeholder={i18next.t('REPOSITORIES.NAME')}
+					onChange={handleNameChange}
+					disabled={props.repository?.System}
+				/>
+			</div>
+		),
+		[onlineMode, secure, props.repository?.System]
 	);
 
 	return (

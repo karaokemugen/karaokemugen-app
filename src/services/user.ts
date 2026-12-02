@@ -1,12 +1,11 @@
 import { compare, genSalt, hash } from 'bcryptjs';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { copy } from 'fs-extra';
-import { SignJWT, jwtVerify } from 'jose';
+import { jwtVerify,SignJWT } from 'jose';
 import { deburr, merge, sample } from 'lodash';
 import { resolve } from 'path';
 import randomstring from 'randomstring';
-import { randomUUID } from 'crypto';
 
 import { selectSongCountForUser, selectSongTimeSpentForUser } from '../dao/playlist.js';
 import {
@@ -108,6 +107,7 @@ export async function editUser(
 		if (user.nickname) user.nickname = user.nickname.trim();
 		if (user.url) user.url = user.url.trim();
 		user.login = user.login?.trim().toLowerCase();
+		if (!opts.renameUser) user.login = username; // Only rename when requested
 		// Banner and roles are not editable through the app
 		if (opts.editRemote) {
 			delete user.banner;
@@ -116,6 +116,7 @@ export async function editUser(
 		const currentUser = await getUser(username, true, true);
 		if (!currentUser) throw new ErrorKM('UNKNOWN_USER', 404, false);
 		if (currentUser.type === 2 && role !== 'admin') throw new ErrorKM('GUESTS_CANNOT_EDIT', 403, false);
+		// eslint-disable-next-line eqeqeq
 		if (user.type != null && +user.type !== currentUser.type && role !== 'admin') {
 			throw new ErrorKM('USER_CANNOT_CHANGE_TYPE', 403, false);
 		}
@@ -145,6 +146,8 @@ export async function editUser(
 			} catch (err) {
 				// Non-fatal
 				logger.warn('Cannot replace avatar', { service, obj: err });
+				// Reset avatar to current one, since the user-provided param could be any path
+				mergedUser.avatar_file = currentUser.avatar_file;
 			}
 		} else {
 			mergedUser.avatar_file = currentUser.avatar_file;
@@ -233,6 +236,7 @@ export async function getUser(username: string, full = false, showPassword = fal
 			})
 		)[0];
 		if (!userdata?.flag_public && role !== 'admin') throw new ErrorKM('UNKNOWN_USER', 404, false);
+		if (role !== 'admin') delete userdata.email;
 		return userdata;
 	} catch (err) {
 		logger.error(`Error getting user ${username} : ${err}`, { service });
@@ -254,9 +258,9 @@ export async function hashPasswordbcrypt(password: string): Promise<string> {
 	return hash(password, await genSalt(10));
 }
 
-/** Check if password matches or if user type is 2 (guest) and password in database is empty. */
+/** Check if password matches */
 export async function checkPassword(user: User, password: string): Promise<boolean> {
-	if ((await compare(password, user.password)) || (user.type === 2 && !user.password)) {
+	if (await compare(password, user.password)) {
 		return true;
 	}
 	delete user.password;
@@ -301,11 +305,10 @@ export async function createUser(
 			language: getConfig().App.Language,
 			flag_sendstats: null,
 			flag_tutorial_done: false,
-			type: 1,
 			...user,
 		};
 
-		if (opts.admin) user.type = 0;
+		if (opts.admin) user.type ??= 0;
 		if (user.type === 0 && !opts.admin) { // Important validation, prevents privilege escalation by passing user type 0 at signup
 			logger.error(`Denied creation of user with type 0 without admin option (${user.login})`, { service });
 			throw new ErrorKM('USER_CREATE_ERROR', 403, false);
@@ -420,7 +423,7 @@ export async function removeUser(username: string) {
 
 /** Updates all guest avatars with those present in KM's codebase in the assets folder */
 async function updateGuestAvatar(user: DBUser, random?: boolean) {
-	let bundledAvatarFile = '';
+	let bundledAvatarFile: string;
 	const bundledAvatarAssets = resolve(getState().resourcePath, 'assets/guestAvatars/');
 	if (random) {
 		const dir = await fs.readdir(bundledAvatarAssets);

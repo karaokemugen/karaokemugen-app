@@ -115,6 +115,9 @@ function SetupPageMedias() {
 			<section className="step step-choice">
 				<div className="actions">
 					<label className="error">{error}</label>
+					<button type="button" onClick={() => navigate(-1)}>
+						{i18next.t('ACTIONS.GO_BACK')}
+					</button>
 					<button type="submit">{i18next.t('ACTIONS.SAVE_AND_CONTINUE')}</button>
 				</div>
 			</section>

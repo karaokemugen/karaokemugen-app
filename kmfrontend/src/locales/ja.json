@@ -1,7 +1,8 @@
 {
 	"ACTIONS": {
 		"CONFIRM": "確認",
-		"SIGN_UP": "新規登録"
+		"SIGN_UP": "新規登録",
+		"GO_BACK": "戻る"
 	},
 	"YES": "はい",
 	"NO": "いいえ",
@@ -163,7 +164,6 @@
 		"DELETE_SONG": "曲を消す"
 	},
 	"LOGIN": {
-		"GO_BACK": "戻る",
 		"BUTTON_LOGIN": "ログイン",
 		"NEW_ACCOUNT": "新しいアカウント"
 	},

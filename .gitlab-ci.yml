@@ -3,7 +3,7 @@
 # Dependency Scanning customization: https://docs.gitlab.com/ee/user/application_security/dependency_scanning/#customizing-the-dependency-scanning-settings
 # Note that environment variables can be set in several places
 # See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
-image: axelterizaki/karaokemugen-ci:node-24
+image: axelterizaki/karaokemugen-ci:node-26@sha256:f066cfddccb083093a9a6e965be394e5a0d76a097c8cb69630c6994ca0e3b154
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   ELECTRON_CACHE: '.cache/electron'
@@ -13,7 +13,7 @@ variables:
   DIST_WIN: dist_win-9.0.tar.gz
   DIST_MAC: dist_mac-9.0.tar.gz
 include:
-  - template: Security/Dependency-Scanning.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.v2.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
 workflow:
   rules:
@@ -33,7 +33,7 @@ stages:
   - package
   - deploy
   - release
-gemnasium-dependency_scanning:
+dependency-scanning:
   interruptible: true
   stage: scan
   artifacts:
@@ -85,9 +85,7 @@ test:
     POSTGRES_PASSWORD: musubi
   script:
     - yarn install
-    - touch mpv
-    - touch ffmpeg
-    - touch patch
+    - touch mpv ffmpeg patch
     - mkdir app
     - cp -f config.CICD.yml app/config.yml
     - export LANG=en_US
@@ -207,7 +205,7 @@ pkg_linux_x64:
     - rm -Rf release_linux
     - npm install -g electron-builder
     - echo $CI_COMMIT_SHORT_SHA >assets/sha.txt
-    - wget -qO- http://mugen.karaokes.moe/downloads/$DIST_LINUX_X64 | tar xvz
+    - wget -qO- https://mugen.karaokes.moe/downloads/$DIST_LINUX_X64 | tar xvz
     - echo $SENTRY_DSN >assets/sentry.txt
     - bash util/electronBuilder.sh -l --x64
     - ls -la packages/
@@ -253,7 +251,7 @@ pkg_linux_arm64:
     - rm -Rf release_linux
     - npm install -g electron-builder
     - echo $CI_COMMIT_SHORT_SHA >assets/sha.txt
-    - wget -qO- http://mugen.karaokes.moe/downloads/$DIST_LINUX_ARM64 | tar xvz
+    - wget -qO- https://mugen.karaokes.moe/downloads/$DIST_LINUX_ARM64 | tar xvz
     - echo $SENTRY_DSN >assets/sentry.txt
     - bash util/electronBuilder.sh -l --arm64
     - ls -la packages/
@@ -300,7 +298,7 @@ pkg_win:
   script:
     - rm -Rf release_win
     - npm install -g electron-builder
-    - wget -qO- http://mugen.karaokes.moe/downloads/$DIST_WIN | tar xz
+    - wget -qO- https://mugen.karaokes.moe/downloads/$DIST_WIN | tar xz
     - echo $CI_COMMIT_SHORT_SHA >assets/sha.txt
     - echo $SENTRY_DSN >assets/sentry.txt
     - bash util/electronBuilder.sh -w
@@ -378,7 +376,7 @@ pkg_deploy_mac:
     - rm -Rf release_mac
     - rm -Rf app-mac
     - rm -Rf app/bin
-    - wget -qO- http://mugen.karaokes.moe/downloads/$DIST_MAC | tar xvz
+    - wget -qO- https://mugen.karaokes.moe/downloads/$DIST_MAC | tar xvz
     - echo $CI_COMMIT_SHORT_SHA >assets/sha.txt
     - echo $SENTRY_DSN >assets/sentry.txt
     - security unlock-keychain -p $MACOS_PASSWORD login.keychain

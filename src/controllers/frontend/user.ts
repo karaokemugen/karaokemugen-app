@@ -51,6 +51,7 @@ export default function userController(router: SocketIOApp) {
 					login: z.string().min(1),
 					password: z.string().min(8),
 					role: z.enum(['user', 'guest', 'admin']).optional(),
+					type: z.coerce.number().refine(t => userTypesNum.includes(t)).optional(),
 				})
 			);
 					// Sanitize object and only pass valid options (prevent user.type privilege escalation)
@@ -62,6 +63,7 @@ export default function userController(router: SocketIOApp) {
 			if (userSanitized.role === 'admin' && req.user) {
 				await createAdminUser(userSanitized, userSanitized.login.includes('@'), req.user);
 			} else {
+				userSanitized.type = Number(userSanitized.type ?? 1);
 				await createUser(userSanitized, {
 					admin: req.token?.role === 'admin',
 					createRemote: userSanitized.login.includes('@'),
@@ -121,7 +123,7 @@ export default function userController(router: SocketIOApp) {
 					// FIXME : Embed this in lib as it's the same checks on KM Server
 					bio: z.string().nullish(),
 					email: z.email().or(z.literal('')).nullish(),
-					url: z.url().or(z.literal('')).nullish(),
+					url: z.url({ protocol: /^https?$/ }).or(z.literal('')).nullish(),
 					nickname: z.string().optional(),
 					password: z.string().optional(),
 					location: z.string().nullish(),
@@ -153,6 +155,7 @@ export default function userController(router: SocketIOApp) {
 				req.body.login.includes('@') || !req.body.avatar ? null : resolveUploadedFileToTempPath(req.body.avatar);
 			await editUser(req.body.old_login || req.body.login, user, avatar, req.token.role, {
 				editRemote: false,
+				renameUser: !req.body.login.includes('@'), // This admin route allows renames
 			});
 			return { code: 200, message: APIMessage('USER_EDITED') };
 		} catch (err) {
@@ -236,7 +239,7 @@ export default function userController(router: SocketIOApp) {
 				// FIXME : Embed this in lib as it's the same checks on KM Server
 				bio: z.string().nullish(),
 				email: z.email().or(z.literal('')).nullish(),
-				url: z.url().or(z.literal('')).nullish(),
+				url: z.url({ protocol: /^https?$/ }).or(z.literal('')).nullish(),
 				nickname: z.string().optional(),
 				password: z.string().optional(),
 				location: z.string().nullish(),

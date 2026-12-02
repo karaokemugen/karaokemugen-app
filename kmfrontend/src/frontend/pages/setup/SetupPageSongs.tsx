@@ -13,11 +13,18 @@ import { setSettings } from '../../../store/actions/settings';
 function SetupPageSongs() {
 	const context = useContext(GlobalContext);
 	const navigate = useNavigate();
-	const [repositoryType, setRepositoryType] = useState<'local' | 'online'>();
-	const [instance, setInstance] = useState<string>();
+	const repositories = context?.globalState.settings.data.config?.System.Repositories;
+	const onlineRepository =
+		repositories?.find(value => value.Name === sessionStorage.getItem('setupRepository')) ??
+		repositories?.find(value => !value.System && value.Online);
+	const savedRepositoryType = sessionStorage.getItem('setupRepositoryType') as 'local' | 'online';
+	const [repositoryType, setRepositoryType] = useState<'local' | 'online'>(
+		savedRepositoryType ?? (onlineRepository ? 'online' : undefined)
+	);
+	const [instance, setInstance] = useState<string>(onlineRepository?.Name);
 	const [error, setError] = useState<string>();
 	const [collapse, setCollapse] = useState(false);
-	const [stats, setStats] = useState(false);
+	const [stats, setStats] = useState(onlineRepository?.SendStats ?? false);
 
 	const createRepository = async () => {
 		try {
@@ -42,8 +49,20 @@ function SetupPageSongs() {
 					};
 					await commandBackend(WS_CMD.ADD_REPO, repository, true);
 					await setSettings(context.globalDispatch);
+				} else if (repositoryType === 'online') {
+					const repository = repositories.find(value => value.Name === instance);
+					if (!!repository.SendStats !== stats) {
+						await commandBackend(
+							WS_CMD.EDIT_REPO,
+							{ name: instance, newRepo: { ...repository, SendStats: stats } },
+							true
+						);
+						await setSettings(context.globalDispatch);
+					}
 				}
 				setError(undefined);
+				sessionStorage.setItem('setupRepositoryType', repositoryType);
+				if (repositoryType === 'online') sessionStorage.setItem('setupRepository', instance);
 				const localRepository = context?.globalState.settings.data.config?.System.Repositories.filter(
 					value => !value.System && !value.Online
 				);
@@ -92,7 +111,12 @@ function SetupPageSongs() {
 				{repositoryType === 'online' ? (
 					<section className="step step-2 step-online">
 						<p>{i18next.t('SETUP_PAGE.REPOSITORY.LIST')}</p>
-						<ServersList instance={instance} setInstance={setInstance} typeLabel="repository" />
+						<ServersList
+							instance={instance}
+							setInstance={setInstance}
+							typeLabel="repository"
+							alreadyAdded={repositories?.filter(value => value.Online).map(value => value.Name)}
+						/>
 
 						<div className="bloc-collapse">
 							<p style={{ marginBottom: '0.5em' }}>{i18next.t('ONLINE_STATS.INTRO')}</p>

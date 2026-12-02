@@ -355,6 +355,7 @@ export async function emptyPlaylist(plaid: string, refresh = true): Promise<stri
 		await Promise.all([updatePlaylistKaraCount(plaid), updatePlaylistDuration(plaid)]);
 		updatePlaylistLastEditTime(plaid);
 		if (plaid === getState().currentPlaid) writeStreamFiles('current_playlist_info');
+		if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		// If our playlist is the public one, the frontend should reset all buttons on the song library so it shows + for everything all over again.
 		if (refresh && plaid === getState().publicPlaid) emitWS('publicPlaylistEmptied', plaid);
 		if (refresh) emitWS('playlistContentsUpdated', plaid);
@@ -373,7 +374,7 @@ export async function swapPLCs(plcid1: number, plcid2: number, token: OldJWTToke
 	const plcs = await getPLCInfoMini([plcid1, plcid2]);
 	if (
 		token.role !== 'admin' &&
-		(plcs[0].username !== token.username || plcs[1].username !== token.username || plcs[0].plaid !== plcs[1].plaid)
+		(plcs.some(plc => plc.username !== token.username || plc.flag_playing) || plcs[0].plaid !== plcs[1].plaid)
 	)
 		throw new ErrorKM('PLC_SWAP_FORBIDDEN', 403);
 	if (plcs[0].plcid === plcid1) {
@@ -524,7 +525,7 @@ export async function editPlaylist(plaid: string, playlist: Partial<DBPL>, refre
 					validateCriterias(cs, newPL);
 				} catch (err) {
 					// We change the message to say you can't change the smart type due to conflicting criterias
-					if (err.code === 409) err.message === 'TYPE_SMART_CHANGE_CONFLICTING_CRITERIAS_ERROR';
+					if (err.code === 409) err.message = 'TYPE_SMART_CHANGE_CONFLICTING_CRITERIAS_ERROR';
 					throw err;
 				}
 			}
@@ -702,8 +703,8 @@ export async function getPlaylistContents(
 /** Get song information from a particular PLC */
 export async function getKaraFromPlaylist(plc_id: number, token: OldJWTToken) {
 	try {
-		const kara = await getPLCInfo(plc_id, token.role === 'user', token.username.toLowerCase());
-		if (!kara) throw new ErrorKM('UNKNOWN_PLAYLIST_ITEM', 404, false);
+		const kara = await getPLCInfo(plc_id, token.role !== 'admin', token.username.toLowerCase());
+		if (!kara?.plcid) throw new ErrorKM('UNKNOWN_PLAYLIST_ITEM', 404, false);
 		return kara;
 	} catch (err) {
 		logger.error(`Error getting PLC ${plc_id} : ${err}`, { service });
@@ -832,7 +833,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 		// If no flag_playing is found, we'll add songs at the end of playlist.
 		// -1 means the admin right-clicked and the song is to be added after the current playing song
 		if (params.pos === -1) params.pos = playingPos + 1;
-		if (params.pos) {
+		if (params.pos > 0 && params.pos <= playlistMaxPos) {
 			await shiftPosInPlaylist(params.plaid, params.pos, params.kids.length);
 		} else {
 			params.pos = playlistMaxPos + 1;
@@ -898,7 +899,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 		profile('addKaraToPL-updateCountAndSongsLeft');
 		await Promise.all([updatePlaylistKaraCount(params.plaid), updateSongsLeft(user.login, params.plaid)]);
 		profile('addKaraToPL-updateCountAndSongsLeft');
-		const plc = await getPLCInfo(PLCsInserted[0].plcid, true, requester);
+		const plc = await getPLCInfo(PLCsInserted[0].plcid, false, requester);
 		if (params.plaid === state.currentPlaid) {
 			checkMediaAndDownload(karas);
 			writeStreamFiles('next_song_name_and_requester');
@@ -923,6 +924,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			);
 			writeStreamFiles('public_kara_count');
 		}
+		if (params.plaid === state.whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		if (params.refresh) {
 			emitWS('playlistContentsUpdated', params.plaid);
 			emitWS('playlistInfoUpdated', params.plaid);
@@ -971,6 +973,8 @@ export async function copyKaraToPlaylist(plc_ids: number[], plaid: string, pos?:
 		for (const plcid of plc_ids) {
 			if (!plcs.find(plc => plc.plcid === +plcid)) throw new ErrorKM('UNKNOWN_PLAYLIST_ITEM', 404, false);
 		}
+		// Keep original order
+		plcs.sort((a, b) => plc_ids.findIndex(id => +id === a.plcid) - plc_ids.findIndex(id => +id === b.plcid));
 		for (const plc of plcs) {
 			// If source is public playlist and destination current playlist, free up PLCs from the public playlist.
 			if (
@@ -1008,6 +1012,7 @@ export async function copyKaraToPlaylist(plc_ids: number[], plaid: string, pos?:
 		]);
 		if (plaid === getState().currentPlaid) writeStreamFiles('current_playlist_info');
 		updatePlaylistLastEditTime(plaid);
+		if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		const state = getState();
 		// If we're adding to the current playlist ID and KM's mode is public, we have to notify users that their song has been added and will be playing in xxx minutes
 		// Also for current playlist we check if medias are present
@@ -1122,6 +1127,7 @@ export async function removeKaraFromPlaylist(
 			if (plaid === getState().publicPlaid) {
 				writeStreamFiles('public_kara_count');
 			}
+			if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 			const pl = await getPlaylistInfo(plaid, adminToken);
 			if (pl.flag_public || pl.flag_current) {
 				for (const username of usersNeedingUpdate.values()) {
@@ -1286,19 +1292,24 @@ export async function editPLC(plc_ids: number[], params: PLCEditParams, refresh 
 			// If -1 move the song right after the one playing.
 			const plc = plcs[0];
 			plsUpdated.add(plc.plaid);
+			const plContents = await selectPlaylistContentsMicro(plc.plaid);
+			const playingPLC = plContents.find(pc => pc.flag_playing);
 			if (params.pos === -1) {
-				const pl = pls.find(p => p.plaid === plc.plaid);
-				const plContents = await selectPlaylistContentsMicro(plc.plaid);
-				const playingPLC = plContents.find(pc => pc.plcid === pl.plcid_playing);
 				params.pos = playingPLC?.pos + 1;
 			}
+			const oldPos = plContents.find(pc => pc.plcid === plc.plcid)?.pos;
+			const playingPosChanged =
+				playingPLC &&
+				(plc.plcid === playingPLC.plcid || (oldPos < playingPLC.pos) !== (params.pos <= playingPLC.pos));
 			await shiftPosInPlaylist(plc.plaid, params.pos, 1);
 			await updatePos(plc.plcid, params.pos);
 			await reorderPlaylist(plc.plaid);
-			const currentSong = getState().player.currentSong;
-			// If our new PLC has a position higher or equal than the current song pos in state, we need to update getCurrentSong's position
-			if (currentSong && currentSong.pos <= params.pos && plc.plaid === getState().currentPlaid) {
-				setState({ player: { currentSong: await getCurrentSong() } });
+			if (playingPosChanged) {
+				await updatePlaylistDuration(plc.plaid);
+				const currentSong = getState().player.currentSong;
+				if (currentSong && plc.plaid === getState().currentPlaid) {
+					setState({ player: { currentSong: await getCurrentSong() } });
+				}
 			}
 			if (plc.plaid === getState().currentPlaid) {
 				writeStreamFiles('next_song_name_and_requester');
@@ -1415,7 +1426,7 @@ export async function importPlaylist(playlist: PlaylistExport, username: string)
 		}
 		// Validations done. First creating playlist.
 		// If no flag_playing was set, set it on the first song
-		if (!flag_playingDetected) {
+		if (!flag_playingDetected && playlist.PlaylistContents.length > 0) {
 			playlist.PlaylistContents[0].flag_playing = true;
 		}
 		if (!(playlist.PlaylistInformation.plaid && (await getPlaylistInfo(playlist.PlaylistInformation.plaid)))) {
@@ -1440,6 +1451,7 @@ export async function importPlaylist(playlist: PlaylistExport, username: string)
 		});
 
 		if (playlist.PlaylistContents?.length > 0) await insertKaraIntoPlaylist(playlist.PlaylistContents);
+		if (playlist.PlaylistInformation.plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		if (playingKara?.kid) {
 			const plcPlaying = await getPLCByKIDUser(
 				playingKara.kid,
@@ -1795,7 +1807,11 @@ export async function getCurrentSong(): Promise<CurrentSong> {
 			...songInfos,
 		};
 	} catch (err) {
-		logger.error('Error selecting current song to play', { service, obj: err });
+		if (err === 'No karaoke found in playlist object') {
+			logger.debug(err, { service });
+		} else {
+			logger.error('Error selecting current song to play', { service, obj: err });
+		}
 	} finally {
 		profile('getCurrentSong');
 	}

@@ -103,7 +103,16 @@ class UserForm extends Component<UserFormProps, UserFormState> {
 						/>
 					</Form.Item>
 				)}
-				<Form.Item label={i18next.t('USERS.NICKNAME')} name="nickname" required={true}>
+				<Form.Item
+					label={i18next.t('USERS.NICKNAME')}
+					name="nickname"
+					rules={[
+						{
+							required: true,
+							message: i18next.t('KARA.KARA_FIELD_REQUIRED', { field: i18next.t('USERS.NICKNAME') }),
+						},
+					]}
+				>
 					<Input disabled={this.props.user.login && this.props.user.login.includes('@')} />
 				</Form.Item>
 				<Form.Item label={i18next.t('USERS.BIO')} required={true} name="bio">

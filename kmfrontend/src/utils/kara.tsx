@@ -13,7 +13,7 @@ import { SettingsStoreData } from '../store/types/settings';
 import { getLanguageIn3B, langSupport } from './isoLanguages';
 import { isRemote } from './socket';
 import { getTagTypeName, tagTypes } from './tagTypes';
-import { getProtocolForOnline } from './tools';
+import { getProtocolForOnline, isRepoOnline } from './tools';
 import {
 	KaraLineDisplayElement,
 	KaraLineDisplayType,
@@ -120,7 +120,7 @@ export function getTitleInLocale(
 }
 
 export function sortTagByPriority(a: DBKaraTag, b: DBKaraTag) {
-	return a.priority < b.priority ? 1 : a.name.localeCompare(b.name);
+	return a.priority < b.priority ? 1 : a.priority > b.priority ? -1 : a.name.localeCompare(b.name);
 }
 
 /**
@@ -310,6 +310,7 @@ export function formatLyrics(lyrics: ASSLine[]) {
 		fixedLyrics.sort((el1, el2) => {
 			return el1.start - el2.start;
 		});
+		lyrics = fixedLyrics;
 	}
 	// Compute karaoke timings for public LyricsBox
 	const mappedLyrics: ASSLine[] = [];
@@ -343,7 +344,7 @@ export function formatLyrics(lyrics: ASSLine[]) {
 
 export function getPreviewLink(kara: DBKara, context: GlobalContextInterface) {
 	const path = getPreviewPath({ contentid: kara.kid, mediasize: kara.mediasize });
-	if (isRemote() || kara.download_status !== 'DOWNLOADED') {
+	if ((isRemote() || kara.download_status !== 'DOWNLOADED') && isRepoOnline(context, kara.repository)) {
 		return `${getProtocolForOnline(context, kara.repository)}://${kara.repository}${path}`;
 	} else {
 		return path;

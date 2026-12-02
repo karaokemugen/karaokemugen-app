@@ -81,6 +81,10 @@ export async function insertPlaylist(pl: DBPL): Promise<string> {
 			flag_blacklist: pl.flag_blacklist || false,
 			flag_fallback: pl.flag_fallback || false,
 			type_smart: pl.type_smart || 'INTERSECT',
+			flag_smartlimit: pl.flag_smartlimit || false,
+			smart_limit_number: pl.smart_limit_number || 0,
+			smart_limit_order: pl.smart_limit_order || 'newest',
+			smart_limit_type: pl.smart_limit_type || 'songs',
 			username: pl.username.toLowerCase(),
 			nickname: pl.nickname,
 			description: pl.description,
@@ -237,7 +241,7 @@ export async function selectPlaylistContents(params: PLCParams): Promise<DBPLC[]
 		whereClause = ` AND pc.fk_kid NOT IN (
 			SELECT pc.fk_kid
 			FROM playlist_content pc
-			WHERE pc.fk_plaid = ${getState().publicPlaid}
+			WHERE pc.fk_plaid = :public_plaid
 		)`;
 		orderClause = 'RANDOM()';
 	}
@@ -386,7 +390,7 @@ export async function selectKarasFromCriterias(
 	const collectionClauses = [];
 	if (collections)
 		for (const collection of Object.keys(collections)) {
-			if (collection) collectionClauses.push(`'${collection}~${tagTypes.collections}' = ANY(ak.tid)`);
+			if (collections[collection] === true) collectionClauses.push(`'${collection}~${tagTypes.collections}' = ANY(ak.tid)`);
 		}
 	if (smartPlaylistType === 'UNION') {
 		for (const c of criterias) {

@@ -5,7 +5,8 @@
 		"LOG_IN": "Iniciar sesión",
 		"CONTINUE": "Continuar",
 		"SAVE_AND_CONTINUE": "Guardar y continuar",
-		"FINISH": "Terminar"
+		"FINISH": "Terminar",
+		"GO_BACK": "Volver"
 	},
 	"OPTIONS": "Opciones",
 	"SHUTDOWN_POPUP": "Conexión perdida con Karaoke Mugen",
@@ -432,8 +433,7 @@
 		"ONLINE_ACCOUNT": "Cuenta online?",
 		"GUEST_CONTINUE": "Continuar como invitado",
 		"NEW_ACCOUNT": "Crear cuenta nueva",
-		"BUTTON_LOGIN": "Iniciar sesión",
-		"GO_BACK": "Volver"
+		"BUTTON_LOGIN": "Iniciar sesión"
 	},
 	"LOGIN_SLOGAN_ADMIN": "Por favor inicia sesión.",
 	"LOGIN_SLOGAN": "Por favor inicia sesión para sugerir canciones.",
@@ -754,7 +754,8 @@
 			"TITLE": "Usar mis favoritos y solicitudes de canciones para estadísticas",
 			"DESC": "El servidor utilizará tus canciones favoritas, así como las que hayas solicitado durante una sesión, para elaborar estadísticas de uso (por ejemplo, para averiguar cuáles son las canciones más solicitadas).",
 			"REFUSE_DESC": "Si se niega, sus datos serán ignorados y no enviados por la aplicación Karaoke Mugen.",
-			"CHANGE": "Puedes cambiar esto en cualquier momento en tu perfil. ¿Aceptas que se utilice tu historial de canciones para estadísticas?"
+			"CHANGE": "Puedes cambiar esto en cualquier momento en tu perfil.",
+			"QUESTION": "¿Aceptas que se utilice tu historial de canciones para estadísticas?"
 		},
 		"GIT_DANGEROUS": {
 			"STASH": {

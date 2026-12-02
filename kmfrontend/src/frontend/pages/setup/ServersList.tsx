@@ -10,6 +10,7 @@ interface IProps {
 	instance: string;
 	setInstance: (instance: string) => void;
 	remote?: boolean;
+	alreadyAdded?: string[];
 	typeLabel: string;
 }
 
@@ -20,6 +21,10 @@ function ServersList(props: IProps) {
 	useEffect(() => {
 		getServersFromUplink();
 	}, []);
+
+	useEffect(() => {
+		if (servers && props.instance && !servers.some(server => server.domain === props.instance)) setOther(true);
+	}, [servers]);
 
 	const getServersFromUplink = async () => {
 		try {
@@ -76,6 +81,9 @@ function ServersList(props: IProps) {
 								? server.manifest?.description
 								: i18next.t('SETUP_PAGE.ONLINE_SERVER.OFFLINE')}
 						</div>
+						{props.alreadyAdded?.includes(server.domain) ? (
+							<div><b>{i18next.t('SETUP_PAGE.REPOSITORY.ALREADY_ADDED')}</b></div>
+						) : null}
 					</label>
 				</div>
 			))}
@@ -101,6 +109,9 @@ function ServersList(props: IProps) {
 							className="input-field"
 							type="text"
 							required
+							defaultValue={
+								servers.some(server => server.domain === props.instance) ? undefined : props.instance
+							}
 							onChange={event => props.setInstance(event.target.value)}
 						/>
 					</div>

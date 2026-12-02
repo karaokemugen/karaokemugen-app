@@ -11,9 +11,11 @@ import { tasklist } from 'tasklist';
 import { setTimeout as sleep } from 'timers/promises';
 
 import { errorStep } from '../electron/electronLogger.js';
+import { determineDBTarget } from '../lib/dao/database.js';
 import { getConfig, resolvedPath, setConfig } from '../lib/utils/config.js';
 import { asciiRegexp } from '../lib/utils/constants.js';
 import { downloadFile } from '../lib/utils/downloader.js';
+import { ErrorKM } from '../lib/utils/error.js';
 import { fileExists, smartMove } from '../lib/utils/files.js';
 import logger, { profile } from '../lib/utils/logger.js';
 import { PGVersion } from '../types/database.js';
@@ -22,8 +24,6 @@ import { expectedPGVersion, pgctlRegex } from './constants.js';
 import { decompressGzip } from './files.js';
 import sentry from './sentry.js';
 import { getState } from './state.js';
-import { determineDBTarget } from '../lib/dao/database.js';
-import { ErrorKM } from '../lib/utils/error.js';
 
 const service = 'Postgres';
 
@@ -136,8 +136,12 @@ function setPGConfig(config: string, setting: string, value: any): string {
 	return pgConfArr.join('\n');
 }
 
+let latestDumpNumber = 0;
+
 /** Dump postgreSQL database to file */
 export async function dumpPG() {
+	latestDumpNumber++;
+	const dumpNumber = latestDumpNumber; // Tag dumps with progressive number to avoid race conditions
 	const conf = getConfig();
 	const state = getState();
 	if (!conf.System.Database.bundledPostgresBinary) {
@@ -147,12 +151,21 @@ export async function dumpPG() {
 	}
 	logger.info('Dumping database...', { service });
 	const dumpFile = resolve(state.dataPath, 'karaokemugen.sql.gz');
-	const excludeTables = ['kara', 'tag', 'all_karas', 'all_tags', 'kara_relation', 'kara_tag', 'online_requested'].map(
-		t => `--exclude-table-data=${t}`
-	);
+	const tempFile = `${dumpFile}.${dumpNumber}.tmp`; // Rename file after successful completition
+	const excludeTables = [
+		'kara',
+		'tag',
+		'all_karas',
+		'all_karas_sortable',
+		'all_tags',
+		'kara_relation',
+		'kara_tag',
+		'online_requested',
+	].map(t => `--exclude-table-data=${t}`);
 	try {
 		const options = [
 			'--compress=1',
+			'--lock-wait-timeout=15s',
 			...excludeTables,
 			'-c',
 			'-E',
@@ -163,7 +176,7 @@ export async function dumpPG() {
 			'-p',
 			`${conf.System.Database.port}`,
 			'-f',
-			dumpFile,
+			tempFile,
 			conf.System.Database.database,
 		];
 		const binPath = resolve(state.appPath, state.binPath.postgres, state.binPath.postgres_dump);
@@ -174,16 +187,26 @@ export async function dumpPG() {
 		});
 		profile('dumpAndCompress');
 
-		if (!(await fileExists(dumpFile))) {
+		if (!(await fileExists(tempFile))) {
 			throw Error('Dump file not created');
 		}
 
-		logger.info('Database dumped to file', { service });
+		if (dumpNumber === latestDumpNumber) {
+			await fs.rename(tempFile, dumpFile);
+			logger.info('Database dumped to file', { service });
+		} else {
+			await fs.unlink(tempFile);
+		}
 	} catch (err) {
 		if (err.stdout) sentry.addErrorInfo('stdout', err.stdout);
 		if (err.stderr) sentry.addErrorInfo('stderr', err.stderr);
-		logger.error('Database dump failed', { service, obj: err });
-		sentry.error(err);
+		await fs.rm(tempFile, { force: true }).catch(() => {});
+		if (/LOCK TABLE|could not obtain lock/.test(err.stderr)) {
+			logger.warn('Database dump skipped, tables are locked', { service });
+		} else {
+			logger.error('Database dump failed', { service, obj: err });
+			sentry.error(err);
+		}
 		throw `Dump failed : ${err}`;
 	}
 }
@@ -358,7 +381,7 @@ export async function checkPG(): Promise<boolean> {
 }
 
 /** Initialize bundled PostgreSQL server and data if necessary */
-export async function initPG(relaunch = true) {
+export async function initPG(relaunch = true, attempt = 1) {
 	profile('initPG');
 	let conf = getConfig();
 	let state = getState();
@@ -389,6 +412,7 @@ export async function initPG(relaunch = true) {
 			logger.info(`Migrating data to PostgreSQL ${versions.bin}... `, { service });
 			// You never know.
 			if (await checkPG()) await stopPG();
+			shutdownInProgress = false; // stopPG sets it to true
 			// we'll need to move the directory to another name just to make sure, and restore a dump after PG has started.
 			const backupPGDir = resolve(state.dataPath, conf.System.Path.DB, `postgres${versions.data}`);
 			// Remove folder before renaming the old one.
@@ -425,21 +449,24 @@ export async function initPG(relaunch = true) {
 				stdio: ['ignore', 'ignore', 'pipe'],
 				env: determineEnv(),
 			}).catch(async err => {
-				startupError = err;
+				if (shutdownInProgress) return;
 				logger.error('Failed to start PostgreSQL', { service, obj: err });
 				// Postgres usually sends its content in non-unicode format under Windows. Go figure.
 				logger.error(`STDOUT from postgres : ${err.stdout}`);
 				logger.error(`STDERR from postgres : ${err.stderr}`);
 
 				// First let's try to kill PG if it's already running
-				if (relaunch) {
+				if (relaunch && attempt < 3) {
 					try {
 						await killPG();
 					} catch (err2) {
 						// It should be fatal, but even if it does abort, let's try to launch again.
 					}
+					// Give the killed process some time
+					await sleep(attempt * 5000);
+					if (shutdownInProgress) return;
 					// Let's try to relaunch. If it returns true this time, return directly. If not continue to try to pinpoint the error message
-					if (await initPG(false)) return;
+					if (await initPG(true, attempt + 1).catch(() => false)) return;
 				}
 				// Still no luck starting PG
 				// We're going to try launching it directly to get THE error and log it.
@@ -456,22 +483,23 @@ export async function initPG(relaunch = true) {
 				}
 				errorStep(i18next.t('ERROR_START_PG'));
 				profile('initPG');
-				throw err;
+				startupError = err;
 			});
 			
-			// PG is not ready immediately after start - wait up to one minute
-			for (let retries = 1; retries <= 60; retries++) {
+			// PG is not ready immediately after start - wait up to one minute, or ten while it says it is starting up (crash recovery)
+			for (let retries = 1, max = 60; retries <= max; retries++) {
 				await sleep(1000);
 				if (startupError) throw startupError;
-				logger.info(`Checking if PostgreSQL has started up, try ${retries} of 60`, { service });
+				logger.info(`Checking if PostgreSQL has started up, try ${retries} of ${max}`, { service });
 				const ready = await execa(resolve(pgBinDir, 'pg_isready'), ['-q', '-p', `${conf.System.Database.port}`], {
 					cwd: pgBinDir,
 					env: determineEnv(),
 					reject: false,
 				});
 				if (ready.exitCode === 0) return true;
+				max = ready.exitCode === 1 ? 600 : 60;
 			}
-			throw new Error('PostgreSQL did not accept connections after 60 seconds');
+			throw new Error('PostgreSQL did not accept connections in time');
 		}
 		try {
 			const options = ['-w', '-D', `${pgDataDir}`, 'start'];
