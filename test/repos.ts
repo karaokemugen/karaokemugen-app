@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
 import { Repository } from '../src/lib/types/repo.js';
-import { commandBackend, getToken } from './util/util.js';
+import { commandBackend, getToken, socket } from './util/util.js';
 
 describe('Repositories', () => {
 	const repoName = 'My Custom Songs';
@@ -55,6 +55,68 @@ describe('Repositories', () => {
 		const data = await commandBackend(token, 'getUnusedMedias', { name: repoName });
 		expect(data).to.be.an('array');
 	});
+
+	const newRepo: Repository = {
+		Name: 'Test repository',
+		Online: false,
+		Enabled: true,
+		MaintainerMode: false,
+		BaseDir: 'repos/Test repository/json',
+		Path: {
+			Medias: ['repos/Test repository/medias'],
+		},
+	};
+
+	it('Add a repository', async () => {
+		const data = await commandBackend(token, 'addRepo', newRepo);
+		expect(data.code).to.be.equal(200);
+		const repo = await commandBackend(token, 'getRepo', { name: newRepo.Name });
+		expect(repo).to.be.deep.equal(newRepo);
+	});
+
+	it('Add a repository with the same name Error 400', async () => {
+		const data = await commandBackend(token, 'addRepo', newRepo, true);
+		expect(data.code).to.be.equal(400);
+	});
+
+	it('Edit a repository', async () => {
+		newRepo.MaintainerMode = true;
+		const data = await commandBackend(token, 'editRepo', { name: newRepo.Name, newRepo });
+		expect(data.code).to.be.equal(200);
+		const repo = await commandBackend(token, 'getRepo', { name: newRepo.Name });
+		expect(repo.MaintainerMode).to.be.true;
+	});
+
+	it('Compare lyrics between two repositories', async () => {
+		const data = await commandBackend(token, 'compareLyricsBetweenRepos', {
+			repo1: repoName,
+			repo2: newRepo.Name,
+		});
+		expect(data).to.have.lengthOf(0);
+	});
+
+	it('Compare lyrics with an unknown repository Error 404', async () => {
+		const data = await commandBackend(
+			token,
+			'compareLyricsBetweenRepos',
+			{ repo1: repoName, repo2: 'Unknown repository' },
+			true
+		);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_REPOSITORY');
+	});
+
+	it('Remove a repository', async () => {
+		// Wait for database regeneration to finish so the next tests can run
+		const generated = new Promise(resolve => {
+			socket.once('databaseGenerated', resolve);
+		});
+		const data = await commandBackend(token, 'deleteRepo', { name: newRepo.Name });
+		expect(data.code).to.be.equal(200);
+		const repos = await commandBackend(token, 'getRepos');
+		expect(repos.some((r: Repository) => r.Name === newRepo.Name)).to.be.false;
+		await generated;
+	}).timeout(300000);
 });
 
 function testRepo(repo: Repository) {
