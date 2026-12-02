@@ -669,4 +669,176 @@ describe('Playlists', () => {
 		data = await commandBackend(token, 'getPlaylists');
 		expect(data).to.have.lengthOf(count);
 	});
+
+	let karaokeCurrentPlaylistID: string;
+	let karaokePublicPlaylistID: string;
+
+	it('Create a CURRENT and a PUBLIC playlist for a karaoke', async () => {
+		const playlist_current = {
+			name: 'karaoke_current_playlist',
+			flag_visible: true,
+			flag_current: true,
+		};
+		let data = await commandBackend(token, 'createPlaylist', playlist_current);
+		karaokeCurrentPlaylistID = data.plaid;
+		const playlist_public = {
+			name: 'karaoke_public_playlist',
+			flag_visible: true,
+			flag_public: true,
+		};
+		data = await commandBackend(token, 'createPlaylist', playlist_public);
+		karaokePublicPlaylistID = data.plaid;
+	});
+
+	it('First karaoke added to an empty playlist is set as playing', async () => {
+		await commandBackend(token, 'addKaraToPlaylist', {
+			kids: allKIDs.slice(0, 4),
+			requestedby: 'Test',
+			plaid: karaokeCurrentPlaylistID,
+		});
+		const data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		expect(data.content).to.have.lengthOf(4);
+		expect(data.content[0].flag_playing).to.be.true;
+	});
+
+	it('Add a karaoke right after the playing one', async () => {
+		await commandBackend(token, 'addKaraToPlaylist', {
+			kids: [allKIDs[4]],
+			requestedby: 'Test',
+			plaid: karaokeCurrentPlaylistID,
+			pos: -1,
+		});
+		const data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		expect(data.content[1].kid).to.be.equal(allKIDs[4]);
+	});
+
+	it('Move a karaoke right after the playing one', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const lastPLCID = data.content[data.content.length - 1].plcid;
+		await commandBackend(token, 'editPLC', { plc_ids: [lastPLCID], pos: -1 });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		expect(data.content[1].plcid).to.be.equal(lastPLCID);
+	});
+
+	it('Shuffle current playlist without moving the karaokes already played', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const plcids = data.content.map((plc: DBPLC) => plc.plcid);
+		await commandBackend(token, 'editPLC', { plc_ids: [plcids[2]], flag_playing: true });
+		await commandBackend(token, 'shufflePlaylist', { plaid: karaokeCurrentPlaylistID, method: 'normal' });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const shuffledPLCIDs = data.content.map((plc: DBPLC) => plc.plcid);
+		expect(shuffledPLCIDs.slice(0, 3)).to.deep.equal(plcids.slice(0, 3));
+		expect(shuffledPLCIDs).to.have.members(plcids);
+		expect(data.content[2].flag_playing).to.be.true;
+	});
+
+	it('Shuffle playlist all songs', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const plcids = data.content.map((plc: DBPLC) => plc.plcid);
+		for (const method of ['normal', 'smart', 'balance', 'upvotes']) {
+			await commandBackend(token, 'shufflePlaylist', {
+				plaid: karaokeCurrentPlaylistID,
+				method,
+				fullShuffle: true,
+			});
+			data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+			expect(data.content.map((plc: DBPLC) => plc.plcid)).to.have.members(plcids);
+			expect(data.content.map((plc: DBPLC) => plc.pos)).to.deep.equal([1, 2, 3, 4, 5]);
+		}
+	});
+
+	it('Shuffle playlist with an unknown method Error 400', async () => {
+		const data = await commandBackend(
+			token,
+			'shufflePlaylist',
+			{ plaid: karaokeCurrentPlaylistID, method: 'random' },
+			true
+		);
+		expect(data.code).to.be.equal(400);
+	});
+
+	let reviewPLCID: number;
+
+	it('Accept a karaoke from the public playlist', async () => {
+		let data = await commandBackend(token, 'addKaraToPublicPlaylist', { kids: [allKIDs[5]] });
+		reviewPLCID = data.plc.plcid;
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_accepted: true });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokePublicPlaylistID });
+		const plc: DBPLC = data.content.find((plc: DBPLC) => plc.plcid === reviewPLCID);
+		expect(plc.flag_accepted).to.be.true;
+		expect(plc.flag_free).to.be.true;
+		// An accepted karaoke is copied to the current playlist
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		expect(data.content.map((plc: DBPLC) => plc.kid)).to.include(allKIDs[5]);
+	});
+
+	it('Refuse a karaoke from the public playlist', async () => {
+		// A refused karaoke is removed from the current playlist in the background
+		const removed = new Promise(resolve => {
+			socket.on('playlistContentsUpdated', plaid => {
+				if (plaid === karaokeCurrentPlaylistID) {
+					socket.off('playlistContentsUpdated');
+					resolve(true);
+				}
+			});
+		});
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_refused: true });
+		await removed;
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokePublicPlaylistID });
+		const plc: DBPLC = data.content.find((plc: DBPLC) => plc.plcid === reviewPLCID);
+		expect(plc.flag_refused).to.be.true;
+		expect(plc.flag_accepted).to.be.false;
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		expect(data.content.map((plc: DBPLC) => plc.kid)).to.not.include(allKIDs[5]);
+	});
+
+	it('Hide and show a karaoke in a playlist', async () => {
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_visible: false });
+		let data = await commandBackend(token, 'getPLC', { plc_id: reviewPLCID });
+		expect(data.flag_visible).to.be.false;
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_visible: true });
+		data = await commandBackend(token, 'getPLC', { plc_id: reviewPLCID });
+		expect(data.flag_visible).to.be.true;
+	});
+
+	it('Edit karaoke from playlist : flag_playing to false Error 400', async () => {
+		const data = await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_playing: false }, true);
+		expect(data.code).to.be.equal(400);
+		expect(data.message.code).to.be.equal('INVALID_DATA');
+	});
+
+	it('Edit karaoke from playlist : position of several karaokes Error 409', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const plcids = data.content.map((plc: DBPLC) => plc.plcid);
+		data = await commandBackend(token, 'editPLC', { plc_ids: plcids.slice(0, 2), pos: 1 }, true);
+		expect(data.code).to.be.equal(409);
+		expect(data.message.code).to.be.equal('INVALID_DATA');
+	});
+
+	it('Edit an unknown karaoke from playlist Error 404', async () => {
+		const data = await commandBackend(token, 'editPLC', { plc_ids: [99999999], flag_free: true }, true);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_PLAYLIST_ITEM');
+	});
+
+	it('Delete an unknown karaoke from playlist Error 404', async () => {
+		const data = await commandBackend(token, 'deleteKaraFromPlaylist', { plc_ids: [99999999] }, true);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_PLAYLIST_ITEM');
+	});
+
+	it('Edit, shuffle, empty, export and delete an unknown playlist Error 404', async () => {
+		const plaid = '0f82b7df-efa0-4018-adfd-7bd104f9bd51';
+		for (const [command, body] of [
+			['editPlaylist', { plaid, name: 'unknown_playlist' }],
+			['shufflePlaylist', { plaid, method: 'normal' }],
+			['emptyPlaylist', { plaid }],
+			['exportPlaylist', { plaid }],
+			['deletePlaylist', { plaid }],
+		] as [string, any][]) {
+			const data = await commandBackend(token, command, body, true);
+			expect(data.code).to.be.equal(404);
+			expect(data.message.code).to.be.equal('UNKNOWN_PLAYLIST');
+		}
+	});
 });
