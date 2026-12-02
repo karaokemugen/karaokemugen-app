@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 
-import { commandBackend, passwordAdmin, usernameAdmin } from './util/util.js';
+import { commandBackend, getToken, passwordAdmin, usernameAdmin } from './util/util.js';
 
 describe('Auth', () => {
 	it('Login / Sign in (as guest)', async () => {
@@ -31,5 +31,14 @@ describe('Auth', () => {
 			console.log(err);
 			expect(err.code).to.be.equal(401);
 		}
+	});
+	it('Check a token', async () => {
+		const data = await commandBackend(await getToken(), 'checkAuth');
+		expect(data.username).to.be.equal(usernameAdmin.toLowerCase());
+		expect(data.role).to.be.equal('admin');
+	});
+	it('Check without a token Error 401', async () => {
+		const data = await commandBackend(undefined, 'checkAuth', undefined, true);
+		expect(data.code).to.be.equal(401);
 	});
 });
