@@ -1,7 +1,9 @@
 import { expect } from 'chai';
+import { randomUUID } from 'crypto';
 
 import { DBKara } from '../src/lib/types/database/kara.js';
-import { allKIDs, commandBackend, getToken, testKara } from './util/util.js';
+import { KaraFileV4 } from '../src/lib/types/kara.js';
+import { allKIDs, commandBackend, getToken, socket, testKara } from './util/util.js';
 
 const freTag = 'fd8072b7-4d9b-45d4-8f5b-a931a830edef~5';
 
@@ -88,5 +90,111 @@ describe('Karas information', () => {
 			expect(year.year).to.be.not.NaN;
 			expect(year.karacount).to.be.not.NaN;
 		}
+	});
+
+	it('Get collections', async () => {
+		const data = await commandBackend(token, 'getCollections');
+		expect(data.availableCollections).to.be.an('array');
+		for (const collection of data.availableCollections) {
+			expect(collection.types).to.include(16);
+		}
+		expect(data.defaults).to.be.an('object');
+	});
+
+	let newKara: KaraFileV4;
+
+	it('Create a song', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const buffer = Buffer.from('test'); // File content won't be checked
+		const upload = await commandBackend(token, 'importFile', { extension: 'mp4', buffer });
+		newKara = {
+			header: {
+				version: 4,
+				description: 'Karaoke Mugen Karaoke Data File',
+			},
+			medias: [
+				{
+					version: 'Default',
+					filename: upload.filename,
+					loudnorm: '',
+					duration: 30,
+					filesize: buffer.length,
+					default: true,
+					lyrics: [],
+				},
+			],
+			data: {
+				kid: randomUUID(),
+				repository: 'My Custom Songs',
+				titles: { eng: 'Test song' },
+				titles_default_language: 'eng',
+				year: 2024,
+				tags: {
+					langs: [kara.langs[0].tid],
+					songtypes: [kara.songtypes[0].tid],
+				},
+				created_at: new Date().toISOString(),
+				modified_at: new Date().toISOString(),
+				ignoreHooks: false,
+			},
+			meta: {},
+		};
+		const data = await commandBackend(token, 'createKara', { kara: newKara });
+		expect(data.code).to.be.equal(200);
+		const created = await commandBackend(token, 'getKara', { kid: newKara.data.kid });
+		expect(created.titles.eng).to.be.equal('Test song');
+		expect(created.year).to.be.equal(2024);
+		expect(created.repository).to.be.equal('My Custom Songs');
+		expect(created.langs[0].tid).to.be.equal(kara.langs[0].tid);
+		newKara.medias[0].filename = created.mediafile;
+	});
+
+	it('Edit a song', async () => {
+		newKara.data.titles.eng = 'Test song edited';
+		newKara.data.year = 2025;
+		const data = await commandBackend(token, 'editKara', { kara: newKara });
+		expect(data.code).to.be.equal(200);
+		const edited = await commandBackend(token, 'getKara', { kid: newKara.data.kid });
+		expect(edited.titles.eng).to.be.equal('Test song edited');
+		expect(edited.year).to.be.equal(2025);
+	});
+
+	it('Batch edit the songs of a playlist', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const playlist = await commandBackend(token, 'createPlaylist', {
+			name: 'batch_edit_playlist',
+			flag_visible: true,
+		});
+		await commandBackend(token, 'addKaraToPlaylist', {
+			kids: [newKara.data.kid],
+			requestedby: 'Test',
+			plaid: playlist.plaid,
+		});
+		// Wait for async success notification
+		const edited = new Promise(resolve => {
+			socket.on('operatorNotificationInfo', message => {
+				if (message.code === 'NOTIFICATION.OPERATOR.INFO.BATCH_EDIT_COMPLETE') {
+					socket.off('operatorNotificationInfo');
+					resolve(true);
+				}
+			});
+		});
+		await commandBackend(token, 'editKaras', {
+			plaid: playlist.plaid,
+			action: 'addTag',
+			id: kara.singers[0].tid,
+			type: 2,
+		});
+		await edited;
+		const data = await commandBackend(token, 'getKara', { kid: newKara.data.kid });
+		expect(data.singers[0].tid).to.be.equal(kara.singers[0].tid);
+		await commandBackend(token, 'deletePlaylist', { plaid: playlist.plaid });
+	});
+
+	it('Delete a song', async () => {
+		const data = await commandBackend(token, 'deleteKaras', { kids: [newKara.data.kid] });
+		expect(data.code).to.be.equal(200);
+		const karas = await commandBackend(token, 'getKaras', { q: `k:${newKara.data.kid}` });
+		expect(karas.content).to.have.lengthOf(0);
 	});
 });

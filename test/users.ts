@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import { resolve } from 'path';
 
 import { User } from '../src/lib/types/user.js';
-import { allLangs, commandBackend, getToken, usernameAdmin } from './util/util.js';
+import { allLangs, commandBackend, getToken, passwordAdmin, usernameAdmin } from './util/util.js';
 
 const testUserData = {
 	login: 'BakaToTest',
@@ -145,6 +145,15 @@ describe('Users', () => {
 	it('Delete another user', async () => {
 		const data = await commandBackend(token, 'deleteUser', { username: 'BakaToTest2' });
 		expect(data.code).to.be.equal(200);
+	});
+
+	it('Delete your own account', async () => {
+		await commandBackend(undefined, 'createUser', { login: 'BakaToTest3', password: passwordAdmin });
+		const userToken = await getToken('BakaToTest3');
+		const data = await commandBackend(userToken, 'deleteMyAccount');
+		expect(data.code).to.be.equal(200);
+		const users = await commandBackend(token, 'getUsers');
+		expect(users.some((u: User) => u.login === 'bakatotest3')).to.be.false;
 	});
 });
 
