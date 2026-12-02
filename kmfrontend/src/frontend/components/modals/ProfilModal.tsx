@@ -118,11 +118,13 @@ function ProfilModal(props: IProps) {
 			} finally {
 				setAuthenticationInformation(context.globalDispatch, data);
 			}
+			return true;
 		} else if (!user.nickname) {
 			setNicknameMandatory('redBorders');
 		} else {
 			setPasswordDifferent('redBorders');
 		}
+		return false;
 	};
 
 	const getUser = async () => {
@@ -297,7 +299,7 @@ function ProfilModal(props: IProps) {
 				.join(', ')
 				.toUpperCase();
 			const songtypeText = sortAndHideTags(data?.songtypes)
-				.map(e => (e.short ? +e.short : e.name))
+				.map(e => (e.short ? e.short : e.name))
 				.join(' ');
 			const songorderText = data?.songorder > 0 ? ' ' + data.songorder : '';
 			const versions = sortAndHideTags(data?.versions).map(
@@ -379,8 +381,7 @@ function ProfilModal(props: IProps) {
 				<form
 					onSubmit={async e => {
 						e.preventDefault();
-						await updateUser();
-						closeModalWithContext();
+						if (await updateUser()) closeModalWithContext();
 					}}
 					className="profileContent"
 				>

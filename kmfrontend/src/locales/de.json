@@ -3,7 +3,8 @@
 		"CONFIRM": "Bestätigen",
 		"LOG_IN": "Anmelden",
 		"SIGN_UP": "Registrieren",
-		"CONTINUE": "Weiter"
+		"CONTINUE": "Weiter",
+		"GO_BACK": "Zurück"
 	},
 	"NOT_FOUND_PAGE": {
 		"404": "Verloren in Karaoke Mugen?",
@@ -253,8 +254,7 @@
 		"ONLINE_ACCOUNT": "Online-Benutzerkonto?",
 		"NEW_ACCOUNT": "Neues Benutzerkonto",
 		"GUEST_CONTINUE": "Als Gast fortfahren",
-		"BUTTON_LOGIN": "Anmelden",
-		"GO_BACK": "Zurück"
+		"BUTTON_LOGIN": "Anmelden"
 	},
 	"KARAOKE_one": "{{count}} Lied",
 	"CL_CONGRATS": "Glückwunsch",
@@ -1391,7 +1391,8 @@
 			"DESC": "Der Server verwendet deine Favoriten sowie die Lieder, die während einer Sitzung gewünscht wurden, um Nutzungsstatistiken zu erstellen (z. B. um herauszufinden, welche Lieder am häufigsten gewünscht wurden).",
 			"TITLE": "Verwende meine Favoriten und Lieder-Anfragen für Statistiken",
 			"REFUSE_DESC": "Wenn du ablehnst, werden deine Daten ignoriert und nicht an den Karaoke-Mugen-Server gesendet.",
-			"CHANGE": "Du kannst dies jederzeit in deinem Profil ändern. Bist du damit einverstanden, dass dein Liedverlauf für Statistiken verwendet wird?"
+			"CHANGE": "Du kannst dies jederzeit in deinem Profil ändern.",
+			"QUESTION": "Bist du damit einverstanden, dass dein Liedverlauf für Statistiken verwendet wird?"
 		},
 		"GIT_DANGEROUS": {
 			"STASH": {

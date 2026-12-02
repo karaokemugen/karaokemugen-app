@@ -1,6 +1,6 @@
+import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { basename, dirname, resolve } from 'path';
-import { randomUUID } from 'crypto';
 
 import {
 	addTagToStore,
@@ -14,6 +14,7 @@ import {
 import { deleteTag, insertTag, selectAllTags, selectKarasUsingTag, updateKaraTagsTID, updateTag } from '../dao/tag.js';
 import { removeTagInKaras } from '../dao/tagfile.js';
 import { saveSetting } from '../lib/dao/database.js';
+import { applyTagHooks } from '../lib/dao/hook.js';
 import { refreshKarasUpdate } from '../lib/dao/kara.js';
 import { formatKaraV4 } from '../lib/dao/karafile.js';
 import { setDefaultCollections } from '../lib/dao/repo.js';
@@ -32,12 +33,11 @@ import logger, { profile } from '../lib/utils/logger.js';
 import Task from '../lib/utils/taskManager.js';
 import { isUUID } from '../lib/utils/validators.js';
 import { emitWS } from '../lib/utils/ws.js';
+import { checkInternet } from '../utils/net.js';
 import sentry from '../utils/sentry.js';
 import { getKaras } from './kara.js';
 import { editKara } from './karaCreation.js';
-import { getRepoMetadata, getRepos } from './repo.js';
-import { applyTagHooks } from '../lib/dao/hook.js';
-import { checkInternet } from '../utils/net.js';
+import { getRepo, getRepoMetadata, getRepos } from './repo.js';
 
 const service = 'Tag';
 
@@ -81,6 +81,7 @@ export async function addTag(
 	}
 	try {
 		const tagObj: Tag = trimTagData({ ...tagInput, tid: tagInput.tid || randomUUID() });
+		getRepo(tagObj.repository); // Throws if repo does not exist
 		if (!tagObj.tagfile) tagObj.tagfile = defineTagFilename(tagObj);
 		const tagfile = tagObj.tagfile;
 		await applyTagHooks(tagObj);
@@ -93,7 +94,7 @@ export async function addTag(
 		saveSetting('baseChecksum', getStoreChecksum());
 
 		if (opts.refresh) {
-			await updateTagSearchVector();
+			await updateTagSearchVector([tagObj.tid]);
 			refreshTags();
 		}
 		// Re-add tagfile since it's been removed by writeTagFile
@@ -154,6 +155,7 @@ export async function mergeTags(tid1: string, tid2: string) {
 					: { ...tag1.external_database_ids, ...tag2.external_database_ids },
 		};
 		await editTag(tag1.tid, tagObj, { silent: true, refresh: false, repoCheck: false, writeFile: true });
+		await updateTagSearchVector([tagObj.tid]);
 		const tagFile = await resolveFileInDirs(tag1.tagfile, resolvedPathRepos('Tags', tag1.repository));
 		await editTagInStore(tagFile[0]);
 		sortTagsStore();
@@ -260,7 +262,7 @@ export async function editTag(
 					}
 				}
 			}
-			await updateTagSearchVector();
+			await updateTagSearchVector([tid]);
 			const karasData = karasToUpdate.map(k => formatKaraV4(k).data);
 			await refreshKarasAfterDBChange('UPDATE', karasData);
 			refreshTags();

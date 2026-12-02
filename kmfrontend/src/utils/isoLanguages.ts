@@ -67,9 +67,9 @@ export const langWithRomanization = nonLatinLanguages;
 
 export function getListLanguagesInLocale(userLang: string): { value: string; label: string }[] {
 	const result = [];
-	const langs = Object.values(getNames(userLang));
+	const langs = Object.values(getNames(userLang || langSupport));
 	for (const langInLocale of langs) {
-		result.push({ value: getAlpha3BCode(langInLocale, userLang), label: langInLocale });
+		result.push({ value: getAlpha3BCode(langInLocale, userLang || langSupport), label: langInLocale });
 	}
 	result.push({ value: 'qro', label: i18next.t('LANGUAGES.QRO') });
 	return result;
@@ -90,7 +90,7 @@ export function getLanguageIn3B(code) {
 
 export function listCountries(userLang: string): { value: string; label: string }[] {
 	const listCountries = [];
-	for (const [key, value] of Object.entries(countries.getNames(userLang))) {
+	for (const [key, value] of Object.entries(countries.getNames(userLang || langSupport))) {
 		listCountries.push({ value: key, label: value });
 	}
 	return listCountries;

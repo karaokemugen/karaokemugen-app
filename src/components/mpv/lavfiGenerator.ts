@@ -27,9 +27,9 @@ export class lavfiGenerator {
 		let avatar: string;
 		let qrCode: string;
 
-		// Disable this for mpvs with ffmpeg version 7.0
-		if (playerState.ffmpegVersion.includes('.') && semver.satisfies(playerState.ffmpegVersion, '7.0.x')) {
-			return '[vid1]null[vo]';
+		// Disable video graph for mpvs with ffmpeg version 7.0
+		if (playerState.ffmpegVersion?.includes('.') && semver.satisfies(semver.coerce(playerState.ffmpegVersion), '7.0.x')) {
+			return audio;
 		} else {
 			const needThirdSplit = shouldDisplayAvatar && shouldDisplayQRcode;
 
@@ -50,7 +50,7 @@ export class lavfiGenerator {
 			const parts = [audio];
 			if (shouldDisplayAvatar) parts.push(avatar + (shouldDisplayQRcode ? '[avatar_out]' : '[vo]'));
 			if (shouldDisplayQRcode) parts.push(qrCode + '[vo]');
-			if (!shouldDisplayQRcode && !shouldDisplayAvatar) parts.push('[vid1]null[vo]');
+			// if (!shouldDisplayQRcode && !shouldDisplayAvatar) parts.push('[vid1]null[vo]'); // Set options.vid = '1' instead for better video routing
 
 			returnLavfi = parts.join(';');
 		}
@@ -109,7 +109,7 @@ export class lavfiGenerator {
 
 	public static genLavfiQRCode(needThirdSplit: boolean): string {
 		// Disable this for mpvs with ffmpeg version 7.0
-		if (playerState.ffmpegVersion?.includes('.') && semver.satisfies(playerState.ffmpegVersion, '7.0.x')) return '';
+		if (playerState.ffmpegVersion?.includes('.') && semver.satisfies(semver.coerce(playerState.ffmpegVersion), '7.0.x')) return '';
 
 		let overlay: string;
 		let videoInput: number;

@@ -294,7 +294,8 @@ export function validateCriterias(criterias: Criteria[], pl: DBPL) {
 	// Placed to true to check for multiples occurrences of the same type
 	const duplicateC = new Set();
 	for (const c of criterias) {
-		if (c.type < 0 || c.type > 1008 || c.type === 1000) {
+		c.type = +c.type;
+		if (!Number.isInteger(c.type) || c.type < 0 || c.type > 1008 || c.type === 1000) {
 			logger.error(`Incorrect criteria type : ${c.type}`, { service });
 			throw new ErrorKM('INVALID_DATA', 400, false);
 		}
@@ -363,7 +364,7 @@ async function translateCriterias(cList: Criteria[], lang: string): Promise<Crit
 				const tag = await getTag(cList[i].value).catch(() => {});
 				tag ? (cList[i].value_i18n = tag.i18n[langObj['2B']] || tag.i18n.eng || tag.name) : (cList[i] = null);
 			}
-			if (cList[i].type === 1001) {
+			if (cList[i]?.type === 1001) {
 				// We have a kara ID, let's get the kara itself and append it to the value
 				const kara = await getKara(cList[i].value, adminToken, lang);
 				// If it doesn't exist anymore, remove the entry with null.

@@ -3,7 +3,8 @@
 		"CONFIRM": "confirme",
 		"LOG_IN": "Conecte-se",
 		"SIGN_UP": "Inscrever-se",
-		"CONTINUE": "Continuar"
+		"CONTINUE": "Continuar",
+		"GO_BACK": "Voltar"
 	},
 	"SEARCH": "Procurar",
 	"SUBMIT": "Gravar",
@@ -746,10 +747,11 @@
 			"NOT_ALL_MEDIA_DOWNLOADED": "Nem todas as mídias estão disponíveis localmente. Certifique-se de baixar todas as mídias antes de exportar a playlist"
 		},
 		"STATS_MODAL": {
-			"CHANGE": "Você pode alterar isso a qualquer momento em seu perfil. Você aceita o uso do seu histórico de músicas para estatísticas?",
 			"REFUSE_DESC": "Se não quiser participar, mesmo que de forma anónima, nestas estatísticas de utilização, por favor avise-nos.",
 			"TITLE": "Use meus favoritos e solicitações de karaokê para obter estatísticas",
-			"DESC": "Utilizamos os seus favoritos, bem como os karaokês que você solicitou durante uma sessão para fazer estatísticas de utilização (por exemplo, para saber os karaokês mais solicitados)."
+			"DESC": "Utilizamos os seus favoritos, bem como os karaokês que você solicitou durante uma sessão para fazer estatísticas de utilização (por exemplo, para saber os karaokês mais solicitados).",
+			"CHANGE": "Você pode alterar isso a qualquer momento em seu perfil.",
+			"QUESTION": "Você aceita o uso do seu histórico de músicas para estatísticas?"
 		},
 		"POLL": {
 			"REMAINING_one": "{{count}} segunda esquerda",
@@ -1793,7 +1795,6 @@
 		"GUEST_CONTINUE": "Continuar como convidado",
 		"ONLINE_ACCOUNT": "Conta on-line?",
 		"BUTTON_LOGIN": "Conecte-se",
-		"GO_BACK": "Voltar",
 		"NEW_ACCOUNT": "Nova conta"
 	},
 	"TOOLTIP_ADD_SELECT_KARA": "Adicione as músicas selecionadas à lista de reprodução - clique com o botão direito para anexá-la após a música que está sendo reproduzida no momento",

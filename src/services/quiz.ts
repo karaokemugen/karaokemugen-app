@@ -32,7 +32,7 @@ import { getState, setState } from '../utils/state.js';
 import { sayTwitch } from '../utils/twitch.js';
 import { getKaras } from './kara.js';
 import { displayMessage, getPromoMessage, next, sendCommand, stopPlayer } from './player.js';
-import { editPlaylist } from './playlist.js';
+import { editPlaylist, getPlaylistInfo } from './playlist.js';
 import { getTag } from './tag.js';
 import { createUser, editUser, getUser, getUsers } from './user.js';
 
@@ -454,6 +454,7 @@ export async function startGame(gamename: string, plaid: string, settings?: Quiz
 		if (getState().quiz.running === true) {
 			throw new ErrorKM('QUIZZ_ALREADY_IN_PROGRESS', 409, false);
 		}
+		if (!(await getPlaylistInfo(plaid))) throw new ErrorKM('UNKNOWN_PLAYLIST', 404, false);
 		if (settings) {
 			for (const answer of Object.values(settings.Answers.Accepted)) {
 				if (answer.Enabled && !answer.Points) {
@@ -680,7 +681,7 @@ export function getCurrentSongTimers(): TotalTimes {
 export function setAnswer(login: string, input: string): GameAnswerResult {
 	const gameState = getState().quiz;
 	if (!gameState.running) return 'NOT_IN_QUIZ';
-	if (gameState.currentSong.state !== 'guess') return 'TOO_LATE';
+	if (gameState.currentSong?.state !== 'guess') return 'TOO_LATE';
 	// Find the answer in our list of answers already given
 	let answer = gameState.currentSong.answers.find(a => a.login === login);
 	if (!answer) {

@@ -10,7 +10,9 @@ import z from 'zod';
 import { compareKarasChecksum, generateDB } from '../dao/database.js';
 import { baseChecksum, editKaraInStore, getStoreChecksum, sortKaraStore } from '../dao/dataStore.js';
 import { updateDownloaded } from '../dao/download.js';
+import { selectAllKaras } from '../dao/kara.js';
 import { deleteRepo, insertRepo, updateRepo } from '../dao/repo.js';
+import { selectAllTags } from '../dao/tag.js';
 import { getSettings, refreshAll, saveSetting } from '../lib/dao/database.js';
 import { initHooks } from '../lib/dao/hook.js';
 import { refreshKaras } from '../lib/dao/kara.js';
@@ -205,6 +207,7 @@ export async function addRepo(repo: Repository) {
 export async function updateAllRepos(repoNames?: string[]) {
 	try {
 		let repos = [];
+		// Unless a repository is mentionned, we update everything that has the Update flag set
 		if (repoNames) {
 			repos = getRepos().filter(r => r.Online && r.Enabled && repoNames.includes(r.Name));
 		} else {
@@ -295,6 +298,9 @@ export async function deleteMedias(kids?: string[], repo?: string, cleanRarelyUs
 		} else if (repo) {
 			q = `r:${repo}`;
 			errorMsg = cleanRarelyUsed ? 'REPO_DELETE_OLD_MEDIAS_ERROR' : 'REPO_DELETE_ALL_MEDIAS_ERROR';
+		} else {
+			// Without any criteria the query would select the whole library
+			throw new ErrorKM('MEDIA_DELETE_ERROR', 400, false);
 		}
 		const karas = await getKaras({
 			q,
@@ -349,7 +355,7 @@ export async function updateZipRepo(name: string) {
 	if (updateRunning) throw 'An update is already on the way, wait for it to finish.';
 	updateRunning = true;
 	const repo = getRepo(name);
-	if (!repo.Online || repo.MaintainerMode || !repo.Enabled || !repo.Update) {
+	if (!repo.Online || repo.MaintainerMode || !repo.Enabled) {
 		updateRunning = false;
 		throw 'Repository is not online, disabled, is in Maintainer Mode, or updates are disabled!';
 	}
@@ -632,14 +638,14 @@ export async function resetRepo(name: string) {
 }
 
 export async function updateGitRepo(name: string) {
+	if (updateRunning) {
+		logger.error(`Unable to update repository ${name} : update already in progress`, { service });
+		throw new ErrorKM('UPDATE_REPO_ALREADY_IN_PROGRESS', 409, false);
+	}
+	updateRunning = true;
 	try {
-		if (updateRunning) {
-			logger.error(`Unable to update repository ${name} : update already in progress`, { service });
-			throw new ErrorKM('UPDATE_REPO_ALREADY_IN_PROGRESS', 409, false);
-		}
-		updateRunning = true;
 		const repo = getRepo(name);
-		if (!repo.Online || !repo.Enabled || !repo.MaintainerMode || !repo.Update) {
+		if (!repo.Online || !repo.Enabled || !repo.MaintainerMode) {
 			updateRunning = false;
 			logger.error(
 				`Unable to update repository ${name} : Repo is disabled or not in maintainer mode or not online, or updates are disabled`,
@@ -745,7 +751,7 @@ export async function updateGitRepo(name: string) {
 }
 
 async function applyChanges(changes: Change[], repo: Repository) {
-	let task: Task;
+	const task = new Task({ text: 'UPDATING_REPO'});
 	try {
 		const tagFiles = changes.filter(f => f.path.endsWith('.tag.json'));
 		const karaFiles = changes.filter(f => f.path.endsWith('.kara.json'));
@@ -754,17 +760,17 @@ async function applyChanges(changes: Change[], repo: Repository) {
 		// Like you know, actually downloading the fonts from KMServer or something.
 		if (fontFiles.length > 0 && !repo.MaintainerMode) {
 			logger.warn('Changes include new font(s). Throwing so the .zip is downloaded instead.');
-			throw 'fonts? izok.';
+			throw new ErrorKM('fonts? izok.', 500, false);
 		}
 		const TIDsToDelete = [];
-		task = new Task({ text: 'UPDATING_REPO', total: karaFiles.length + tagFiles.length });
 		const tagFilesToProcess = [];
+		task.update({total: karaFiles.length + tagFiles.length}); 
 		for (const match of tagFiles) {
 			if (match.type === 'new') {
 				tagFilesToProcess.push(resolve(resolvedPathRepos('Tags', repo.Name)[0], basename(match.path)));
 			} else {
 				// Delete.
-				TIDsToDelete.push(match.uid);
+				if (match.uid) TIDsToDelete.push(match.uid);
 				task.update({ value: task.item.value + 1, subtext: match.path });
 			}
 		}
@@ -778,7 +784,8 @@ async function applyChanges(changes: Change[], repo: Repository) {
 				concurrency: 32,
 			});
 		} catch (err) {
-			throw err;
+			logger.error('Failed to integrate all tags in update', { service });
+			throw new ErrorKM('INVALID_DATA', 400, false);
 		}
 		const KIDsToDelete = [];
 		const KIDsToUpdate = [];
@@ -791,7 +798,7 @@ async function applyChanges(changes: Change[], repo: Repository) {
 				);
 			} else {
 				// Delete.
-				KIDsToDelete.push(match.uid);
+				if (match.uid) KIDsToDelete.push(match.uid);
 				task.update({ value: task.item.value + 1, subtext: match.path });
 			}
 		}
@@ -851,12 +858,24 @@ async function applyChanges(changes: Change[], repo: Repository) {
 			task.update({ value: task.item.value + 1, subtext: basename(kara.file) });
 		}
 		const deletePromises = [];
-		if (KIDsToDelete.length > 0)
-			deletePromises.push(removeKara(KIDsToDelete, false, { media: true, kara: false }, true));
-		if (TIDsToDelete.length > 0) {
+		const repoKIDsToDelete = (
+			KIDsToDelete.length > 0
+				? await selectAllKaras({ q: `k:${KIDsToDelete.join(',')}`, ignoreCollections: true, blacklist: false })
+				: []
+		)
+			.filter(k => k.repository === repo.Name)
+			.map(k => k.kid);
+		const repoTIDsToDelete = [];
+		for (const tid of TIDsToDelete) {
+			const tag = (await selectAllTags({ tid }))[0];
+			if (tag?.repository === repo.Name) repoTIDsToDelete.push(tid);
+		}
+		if (repoKIDsToDelete.length > 0)
+			deletePromises.push(removeKara(repoKIDsToDelete, false, { media: true, kara: false }, true));
+		if (repoTIDsToDelete.length > 0) {
 			// Let's not remove tags in karas : it's already done anyway
 			deletePromises.push(
-				removeTag(TIDsToDelete, { refresh: false, removeTagInKaras: false, deleteFile: false })
+				removeTag(repoTIDsToDelete, { refresh: false, removeTagInKaras: false, deleteFile: false })
 			);
 		}
 		await Promise.all(deletePromises);

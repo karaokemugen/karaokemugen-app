@@ -32,7 +32,6 @@ import {
 	stashGitRepo,
 	unstashInRepo,
 	updateAllRepos,
-	updateGitRepo,
 	uploadMedia,
 } from '../../services/repo.js';
 import { syncTagsFromRepo } from '../../services/tag.js';
@@ -267,7 +266,7 @@ export default function repoController(router: SocketIOApp) {
 		await runChecklist(socket, req, 'admin', 'open');
 		try {
 			check(req.body, z.object({
-				kids: z.array(z.uuidv4()),
+				kids: z.array(z.uuidv4()).min(1),
 			}));
 			await deleteMedias(req.body.kids);
 			return { code: 200, message: APIMessage('REPO_MEDIA_DELETED') };
@@ -301,7 +300,7 @@ export default function repoController(router: SocketIOApp) {
 			check(req.body, z.object({
 				repoName: z.string(),
 			}));
-			await updateGitRepo(req.body.repoName);
+			await updateAllRepos([req.body.repoName]);
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };
 		}
@@ -373,7 +372,7 @@ export default function repoController(router: SocketIOApp) {
 		try {
 			check(req.body, z.object({
 				repoName: z.string(),
-				stashId: z.string(),
+				stashId: z.coerce.number().int().min(0),
 			}));
 			return await unstashInRepo(req.body.repoName, req.body.stashId);
 		} catch (err) {
@@ -386,7 +385,7 @@ export default function repoController(router: SocketIOApp) {
 		try {
 			check(req.body, z.object({
 				repoName: z.string(),
-				stashId: z.string(),
+				stashId: z.coerce.number().int().min(0),
 			}));
 			return await dropStashInRepo(req.body.repoName, req.body.stashId);
 		} catch (err) {

@@ -5,7 +5,8 @@
 		"SIGN_UP": "Daftar",
 		"CONTINUE": "Lanjut",
 		"SAVE_AND_CONTINUE": "Simpan dan lanjutkan",
-		"FINISH": "Selesai"
+		"FINISH": "Selesai",
+		"GO_BACK": "Kembali"
 	},
 	"YES": "Ya",
 	"NO": "Tidak",
@@ -487,7 +488,6 @@
 	"LOGIN_SLOGAN": "Mohon masuk untuk menyarankan lagu.",
 	"LOGIN_SLOGAN_ADMIN": "Mohon masuk.",
 	"LOGIN": {
-		"GO_BACK": "Kembali",
 		"BUTTON_LOGIN": "Masuk",
 		"ONLINE_ACCOUNT": "Akun daring?",
 		"NEW_ACCOUNT": "Akun baru",
@@ -1060,7 +1060,8 @@
 			"TITLE": "Gunakan permintaan favorit dan karaoke saya untuk statistik",
 			"DESC": "Kami menggunakan favorit dan juga karaoke kamu yang kamu minta ketika sebuah sesi untuk membuat statistik penggunaan (sebagai contoh, untuk mencari tahu karaoke yang paling sering diminta).",
 			"REFUSE_DESC": "Jika kamu tidak ingin berpartisipasi, meskipun awanama di statistik penggunaan tersebut, mohon beritahu kami. Jika kamu menolak, data kamu akan diabaikan oleh peladen dan tidak akan dikirimkan oleh aplikasi Karaoke Mugen.",
-			"CHANGE": "Kamu bisa mengubah ini kapan saja di profil kamu. Apakah kamu setuju tentang penggunaan statistik kamu?"
+			"CHANGE": "Kamu bisa mengubah ini kapan saja di profil kamu.",
+			"QUESTION": "Apakah kamu setuju tentang penggunaan statistik kamu?"
 		},
 		"EXPORT_PLAYLIST_MEDIA": {
 			"START": "File media sedang diekspor…",

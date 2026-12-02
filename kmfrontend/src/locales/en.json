@@ -5,7 +5,8 @@
 		"SIGN_UP": "Sign up",
 		"SAVE_AND_CONTINUE": "Save and continue",
 		"FINISH": "Finish",
-		"CONFIRM": "Confirm"
+		"CONFIRM": "Confirm",
+		"GO_BACK": "Back"
 	},
 	"SELECT_PLACEHOLDER": "Select a playlist",
 	"YES": "Yes",
@@ -274,7 +275,6 @@
 	"LOGIN_SLOGAN": "Please login to suggest songs.",
 	"LOGIN_SLOGAN_ADMIN": "Please login.",
 	"LOGIN": {
-		"GO_BACK": "Back",
 		"BUTTON_LOGIN": "Login",
 		"NEW_ACCOUNT": "New account",
 		"GUEST_CONTINUE": "Continue as guest",
@@ -825,7 +825,7 @@
 			"DELETE_BLACKLIST": "This list is the blacklist, set another playlist as blacklist in order to delete this one.",
 			"DELETE_PUBLIC": "This list is the public playlist, set another playlist as public in order to delete this one.",
 			"DELETE_CURRENT": "This list is the current playlist, set another playlist as current in order to delete this one.",
-			"DELETE_CURRENT_PUBLIC": "This list is defined as current and public. Set another playlsit with those attributes before deleting this one."
+			"DELETE_CURRENT_PUBLIC": "This list is defined as current and public. Set another playlist with those attributes before deleting this one."
 		},
 		"EXPORT_PLAYLIST_MEDIA": {
 			"START": "Media files are being exported…",
@@ -837,7 +837,8 @@
 			"TITLE": "Use my favorites and songs requests for stats",
 			"DESC": "The server will use your favorites as well as the songs that you have requested during a session to make usage statistics (for example, to find out the most requested songs).",
 			"REFUSE_DESC": "If you refuse, your data will be ignored and not sent by the Karaoke Mugen Application.",
-			"CHANGE": "You can change this at any time in your profile. Do you accept usage of your song history for stats?"
+			"CHANGE": "You can change this at any time in your profile.",
+			"QUESTION": "Do you accept usage of your song history for stats?"
 		},
 		"CLASSIC_MODE": {
 			"TITLE": "It's your turn to sing!",
@@ -1045,7 +1046,8 @@
 			"DESCRIPTION": "You can add/remove song databases later from the System Panel.",
 			"OWN_SONGS": "I have my own songs",
 			"ONLINE_REPOSITORY": "I want to use songs from an online repository",
-			"LIST": "List of known Karaoke Mugen Servers with song repositories:"
+			"LIST": "List of known Karaoke Mugen Servers with song repositories:",
+			"ALREADY_ADDED": "Repository already added"
 		},
 		"MEDIA_STORAGE": {
 			"TITLE": "Media storage",

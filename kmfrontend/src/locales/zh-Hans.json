@@ -2,7 +2,8 @@
 	"ACTIONS": {
 		"CONFIRM": "确认",
 		"LOG_IN": "登录",
-		"SIGN_UP": "注册"
+		"SIGN_UP": "注册",
+		"GO_BACK": "返回"
 	},
 	"SHUTDOWN": "关闭Karaoke Mugen",
 	"SELECT_PLACEHOLDER": "选择一个播放列表",
@@ -201,7 +202,6 @@
 	"ACCOUNT": "我的账户",
 	"LOGIN": {
 		"GUEST_CONTINUE": "以访客继续",
-		"GO_BACK": "返回",
 		"NEW_ACCOUNT": "新账户",
 		"ONLINE_ACCOUNT": "在线账户？",
 		"BUTTON_LOGIN": "登录"

@@ -34,7 +34,9 @@ function Login() {
 			: ''
 	);
 	const [activeView, setActiveView] = useState<'login' | 'signup' | 'welcome' | 'guest'>('welcome');
-	const [onlineSwitch, setOnlineSwitch] = useState(true);
+	const [onlineSwitch, setOnlineSwitch] = useState(
+		context.globalState.settings.data.config?.Online.RemoteUsers.Enabled !== false
+	);
 	const [forgotPassword, setForgotPassword] = useState(false);
 	const [login, setLogin] = useState('');
 	const [password, setPassword] = useState('');
@@ -272,7 +274,7 @@ function Login() {
 				{activeView !== 'welcome' ? (
 					<>
 						<button type="button" className="btn largeButton" onClick={() => setActiveView('welcome')}>
-							{i18next.t('LOGIN.GO_BACK')}
+							{i18next.t('ACTIONS.GO_BACK')}
 						</button>
 						<form onSubmit={onSubmit}>
 							{activeView !== 'guest' ? (
