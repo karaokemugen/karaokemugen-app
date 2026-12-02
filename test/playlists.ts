@@ -243,6 +243,32 @@ describe('Playlists', () => {
 		expect(JSON.stringify(shuffledPlaylist)).to.not.be.equal(JSON.stringify(playlist));
 	});
 
+	it('Swap two karaokes in a playlist', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: newPlaylistID });
+		const [first, second]: DBPLC[] = data.content;
+		await commandBackend(token, 'swapPLCs', { plcid1: first.plcid, plcid2: second.plcid });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: newPlaylistID });
+		expect(data.content[0].plcid).to.be.equal(second.plcid);
+		expect(data.content[1].plcid).to.be.equal(first.plcid);
+	});
+
+	it('Move a karaoke to a random position in a playlist', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: newPlaylistID });
+		const plcids = data.content.map((plc: DBPLC) => plc.plcid);
+		await commandBackend(token, 'randomizePLC', { plc_ids: [plcids[0]] });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: newPlaylistID });
+		expect(data.content.map((plc: DBPLC) => plc.plcid)).to.have.members(plcids);
+	});
+
+	it('Get list of karaokes in a playlist (IDs only)', async () => {
+		const data = await commandBackend(token, 'getPlaylistContentsMicro', { plaid: newPlaylistID });
+		expect(data.length).to.be.at.least(1);
+		for (const plc of data) {
+			expect(plc.kid).to.be.a('string').and.match(uuidRegexp);
+			expect(plc.plcid).to.be.a('number');
+		}
+	});
+
 	function testExport(data: PlaylistExport) {
 		expect(data.Header.description).to.be.equal('Karaoke Mugen Playlist File');
 		expect(data.PlaylistContents.length).to.be.at.least(1);
@@ -632,5 +658,13 @@ describe('Playlists', () => {
 		const data = await commandBackend(token, 'getPlaylistContents', { plaid: newSmartPlaylistID });
 		expect(data.content.length).to.be.at.least(1);
 		expect(data.content[0].kid === bannedKID);
+	});
+
+	it('Create the problematic songs smart playlist', async () => {
+		let data = await commandBackend(token, 'getPlaylists');
+		const count = data.length;
+		await commandBackend(token, 'createProblematicSmartPlaylist');
+		data = await commandBackend(token, 'getPlaylists');
+		expect(data).to.have.lengthOf(count + 1);
 	});
 });
