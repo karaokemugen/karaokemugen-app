@@ -661,10 +661,12 @@ describe('Playlists', () => {
 	});
 
 	it('Create the problematic songs smart playlist', async () => {
+		await commandBackend(token, 'createProblematicSmartPlaylist');
 		let data = await commandBackend(token, 'getPlaylists');
 		const count = data.length;
+		expect(data.some((pl: any) => pl.flag_smart && pl.username === 'admin')).to.be.true;
 		await commandBackend(token, 'createProblematicSmartPlaylist');
 		data = await commandBackend(token, 'getPlaylists');
-		expect(data).to.have.lengthOf(count + 1);
+		expect(data).to.have.lengthOf(count);
 	});
 });
