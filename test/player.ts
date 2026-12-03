@@ -1,7 +1,8 @@
 import { expect } from 'chai';
 
 import { uuidRegexp } from '../src/lib/utils/constants.js';
-import { commandBackend, getToken, socket } from './util/util.js';
+import { DBPL } from '../src/types/database/playlist.js';
+import { allKIDs, commandBackend, getToken, socket } from './util/util.js';
 
 describe('Player', () => {
 	let token: string;
@@ -26,5 +27,31 @@ describe('Player', () => {
 		});
 		expect(data.code).to.be.equal(200);
 		expect(await message).to.be.equal('Hello world');
+	});
+
+	it('Play a song', async () => {
+		await commandBackend(token, 'startPlayer');
+		const playlists = await commandBackend(token, 'getPlaylists');
+		const current = playlists.find((pl: DBPL) => pl.flag_current === true);
+		const data = await commandBackend(token, 'addKaraToPlaylist', {
+			kids: [allKIDs[0]],
+			plaid: current.plaid,
+		});
+		const status: any = {}; // playerStatus and timeposition arrive over multiple events, so merge them until the song really plays
+		const playing = new Promise(resolve => {
+			socket.on('playerStatus', (part: any) => {
+				Object.assign(status, part);
+				if (status.playerStatus === 'play' && status.currentSong?.kid === allKIDs[0] && status.timeposition > 0) {
+					socket.off('playerStatus');
+					resolve(true);
+				}
+			});
+		});
+		await commandBackend(token, 'sendPlayerCommand', { command: 'play' });
+		await playing;
+		await commandBackend(token, 'sendPlayerCommand', { command: 'stopNow' });
+		const player = await commandBackend(token, 'getPlayerStatus');
+		expect(player.playerStatus).to.be.equal('stop');
+		await commandBackend(token, 'deleteKaraFromPlaylist', { plc_ids: [data.plc.plcid] });
 	});
 });

@@ -424,8 +424,6 @@ export async function sendCommand(command: PlayerCommand, options: any) {
 	if (playerCommandLock) return;
 	playerCommandLock = true;
 	try {
-		const state = getState();
-		if (state.isTest) throw new ErrorKM('PLAYER_DISABLED_IN_TEST_MODE_SORRYMASEN_PLEASE_UNDERSTAND', 500, false);
 		if (command === 'play') {
 			await playPlayer();
 		} else if (command === 'stopNow') {

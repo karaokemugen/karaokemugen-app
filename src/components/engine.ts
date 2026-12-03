@@ -399,11 +399,13 @@ async function runTests() {
 			cwd: getState().appPath,
 		});
 		console.log(ret.stdout);
+		if (getState().player?.playerStatus) await quitmpv();
 		process.exit(ret.exitCode);
 	} catch (err) {
 		console.log('TESTS FAILED : ');
 		console.log(err.stdout);
 		console.error(err.stderr);
+		if (getState().player?.playerStatus) await quitmpv();
 		process.exit(1000);
 	}
 }
