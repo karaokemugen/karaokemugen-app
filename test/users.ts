@@ -137,6 +137,68 @@ describe('Users', () => {
 		testUser(data);
 	});
 
+	it('Create an user with a login that already exists Error 409', async () => {
+		const data = await commandBackend(undefined, 'createUser', testUserData, true);
+		expect(data.code).to.be.equal(409);
+		expect(data.message.code).to.be.equal('USER_ALREADY_EXISTS');
+	});
+
+	it('Create an user with an invalid login Error 400', async () => {
+		const data = await commandBackend(
+			undefined,
+			'createUser',
+			{ login: 'Baka To Test', password: 'ilyenapas' },
+			true
+		);
+		expect(data.code).to.be.equal(400);
+		expect(data.message.code).to.be.equal('USER_LOGIN_INVALID');
+	});
+
+	it('Edit another user (as admin)', async () => {
+		const data = await commandBackend(token, 'editUser', { login: 'BakaToTest', nickname: 'bakainuse' });
+		expect(data.code).to.be.equal(200);
+		const user: User = await commandBackend(token, 'getUser', { username: 'BakaToTest' });
+		expect(user.nickname).to.be.equal('bakainuse');
+	});
+
+	it('Edit your own account with a nickname already used Error 409', async () => {
+		const data = await commandBackend(token, 'editMyAccount', { nickname: 'bakainuse' }, true);
+		expect(data.code).to.be.equal(409);
+		expect(data.message.code).to.be.equal('NICKNAME_ALREADY_IN_USE');
+	});
+
+	it('Edit an unknown user Error 404', async () => {
+		const data = await commandBackend(token, 'editUser', { login: 'BakaToTest4', nickname: 'titi' }, true);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_USER');
+	});
+
+	it('Promote a user to admin and demote it again', async () => {
+		await commandBackend(token, 'editUser', { login: 'BakaToTest', type: 0 });
+		const login = await commandBackend(undefined, 'login', {
+			username: 'BakaToTest',
+			password: 'trololo2026',
+		});
+		expect(login.role).to.be.equal('admin');
+		await commandBackend(login.token, 'getSessions');
+		await commandBackend(token, 'editUser', { login: 'BakaToTest', type: 1 });
+		const data = await commandBackend(login.token, 'getSessions', undefined, true);
+		expect(data.code).to.be.equal(403);
+		expect(data.message.code).to.be.equal('ADMIN_PLEASE');
+	});
+
+	it('Delete an unknown user Error 404', async () => {
+		const data = await commandBackend(token, 'deleteUser', { username: 'BakaToTest4' }, true);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_USER');
+	});
+
+	it('Delete the admin account Error 406', async () => {
+		const data = await commandBackend(token, 'deleteUser', { username: 'admin' }, true);
+		expect(data.code).to.be.equal(406);
+		expect(data.message.code).to.be.equal('USER_DELETE_ADMIN_DAMEDESU');
+	});
+
 	it('Delete an user', async () => {
 		const data = await commandBackend(token, 'deleteUser', { username: 'BakaToTest' });
 		expect(data.code).to.be.equal(200);
