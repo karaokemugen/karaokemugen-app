@@ -85,7 +85,6 @@ test:
     POSTGRES_PASSWORD: musubi
   script:
     - yarn install
-    - touch mpv ffmpeg patch
     - mkdir app
     - cp -f config.CICD.yml app/config.yml
     - export LANG=en_US

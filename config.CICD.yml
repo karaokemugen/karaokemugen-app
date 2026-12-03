@@ -32,8 +32,10 @@ System:
           - repos/My Custom Songs/medias
   Binaries:
     Player:
-      Linux: mpv
+      Linux: /opt/app-linux/bin/x64/mpv
     ffmpeg:
-      Linux: ffmpeg
+      Linux: /opt/app-linux/bin/x64/ffmpeg
     patch:
-      Linux: patch
+      Linux: /opt/app-linux/bin/x64/patch
+Player:
+  ExtraCommandLine: --vo=null --ao=null
