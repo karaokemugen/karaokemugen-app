@@ -177,7 +177,7 @@ describe('Users', () => {
 		await commandBackend(token, 'editUser', { login: 'BakaToTest', type: 0 });
 		const login = await commandBackend(undefined, 'login', {
 			username: 'BakaToTest',
-			password: 'trololo2026',
+			password: 'trololo2020',
 		});
 		expect(login.role).to.be.equal('admin');
 		await commandBackend(login.token, 'getSessions');
