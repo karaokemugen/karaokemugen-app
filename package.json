@@ -316,9 +316,6 @@
     },
     "productName": "Karaoke Mugen",
     "copyright": "© 2017-2025 Karaoke Mugen Team",
-    "appImage": {
-      "compression": "xz"
-    },
     "extraResources": [
       "migrations/**",
       "locales/*",
