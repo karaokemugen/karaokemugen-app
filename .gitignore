@@ -36,6 +36,9 @@ sha.txt
 kmfrontend/node_modules
 kmfrontend/coverage
 
+# browser tests
+test-results/
+
 # sessions export
 *.played.csv
 *.playedCount.csv

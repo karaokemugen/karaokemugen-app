@@ -102,6 +102,51 @@ test:
     - if: $CI_COMMIT_BRANCH == "master"
     - if: $CI_COMMIT_BRANCH == "next"
     - when: never
+test-browser:
+  stage: test
+  interruptible: true
+  needs: []
+  tags:
+    - $RUNNER_LINUX
+  services:
+    - postgres:16
+  variables:
+    POSTGRES_USER: karaokemugen_app
+    POSTGRES_PASSWORD: musubi
+    PLAYWRIGHT_BROWSERS_PATH: $CI_PROJECT_DIR/.cache/ms-playwright
+  cache:
+    - key: km-app-browser-${CI_COMMIT_REF_SLUG}
+      paths:
+        - node_modules/
+        - kmfrontend/node_modules/
+    - key:
+        prefix: km-playwright
+        files:
+          - yarn.lock
+      paths:
+        - .cache/ms-playwright/
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - test-results/
+      - app/logs/
+  script:
+    - yarn install
+    - yarn installkmfrontend
+    - yarn buildkmfrontend
+    - yarn playwright install --with-deps chromium
+    - mkdir app
+    - cp -f config.CICD.yml app/config.yml
+    - export LANG=en_US
+    - node util/extUnaccent.js
+    - yarn test:browser --reporter=list
+  rules:
+    - if: $SCHEDULED_RELEASES == "true"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "master"
+    - if: $CI_COMMIT_BRANCH == "next"
+    - when: never
 build-migrationsFile:
   stage: build
   interruptible: true
