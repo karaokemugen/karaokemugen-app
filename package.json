@@ -17,6 +17,7 @@
     "testCI": "yarn build && electron --no-sandbox --ozone-platform=headless . --test --cli",
     "manualTest": "mocha",
     "test:unit": "vitest run --config testUnit/vitest.config.ts",
+    "test:browser": "playwright test --config testBrowser/playwright.config.ts",
     "build": "yarn typecheck && node util/esbuild.js",
     "setup": "git submodule sync --recursive && git submodule update --init --recursive --jobs 4 && yarn install && yarn build && yarn installkmfrontend && yarn buildkmfrontend",
     "gitconfig": "git config diff.submodule log && git config fetch.recursesubmodules on-demand && git config status.submodulesummary true && git config push.recursesubmodules on-demand && git config submodule.recurse true",
@@ -138,6 +139,7 @@
   "devDependencies": {
     "@electron/notarize": "^3.1.2",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@sentry/esbuild-plugin": "^11.20.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/bcryptjs": "^3.0.0",
