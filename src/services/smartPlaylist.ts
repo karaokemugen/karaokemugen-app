@@ -299,6 +299,13 @@ export function validateCriterias(criterias: Criteria[], pl: DBPL) {
 			logger.error(`Incorrect criteria type : ${c.type}`, { service });
 			throw new ErrorKM('INVALID_DATA', 400, false);
 		}
+		if (c.type === 0) {
+			c.value = +c.value;
+			if (!Number.isInteger(c.value)) {
+				logger.error(`Incorrect criteria data for type ${c.type} : ${c.value}`, { service });
+				throw new ErrorKM('INVALID_DATA', 400, false);
+			}
+		}
 		if (c.type === 1006) {
 			if (!downloadStatuses.includes(c.value)) {
 				logger.error(`Incorrect criteria data for type ${c.type} : ${c.value}`, { service });
