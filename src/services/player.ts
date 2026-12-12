@@ -46,11 +46,11 @@ export function playerMessage(
 	destination: 'all' | 'screen' | 'users' = 'screen'
 ) {
 	try {
+		if (['all', 'users'].includes(destination)) {
+			emitWS('adminMessage', { message: msg, duration });
+		}
 		if (['all', 'screen'].includes(destination)) {
 			return mpv.message(msg, duration, align, type);
-		}
-		if (['all', 'users'].includes(destination)) {
-			emitWS('adminMessage', msg);
 		}
 	} catch (err) {
 		logger.error(`Error sending message : ${err}`, { service });
