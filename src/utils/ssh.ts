@@ -1,5 +1,5 @@
 import { execa } from 'execa';
-import { readFile, unlink, writeFile } from 'fs/promises';
+import { appendFile, readFile, unlink } from 'fs/promises';
 import { resolve } from 'path';
 
 import { resolvedPath } from '../lib/utils/config.js';
@@ -94,6 +94,6 @@ export async function updateKnownHostsFile(repoURL: string, repoName: string) {
 		const { stdout } = await execa('ssh-keyscan', ['-t', 'rsa,ed25519', host]);
 		const hostSignature = stdout;
 		logger.debug(`Finished scanning key for host ${host}`, { service });
-		await writeFile(knownHostsFile, hostSignature, 'utf-8');
+		await appendFile(knownHostsFile, `${hostSignature}\n`, 'utf-8');
 	}
 }
