@@ -1899,7 +1899,7 @@ export async function createAutoMix(params: AutoMixParams, username: string): Pr
 			let users = params.filters.usersFavorites;
 			if (users.includes('*')) {
 				// Remove the joker user, concatenate all users and make it a unique list
-				users = [...new Set(users.filter(e => e === '*').concat(allUsers))];
+				users = [...new Set(users.filter(e => e !== '*').concat(allUsers))];
 			}
 			let favs = await getAllFavorites(users);
 			favs = shuffle(favs);
@@ -1909,7 +1909,7 @@ export async function createAutoMix(params: AutoMixParams, username: string): Pr
 			let users = params.filters.usersAnimeList;
 			if (users.includes('*')) {
 				// Remove the joker user, concatenate all users and make it a unique list
-				users = [...new Set(users.filter(e => e === '*').concat(allUsers))];
+				users = [...new Set(users.filter(e => e !== '*').concat(allUsers))];
 			}
 			for (const userlogin of users) {
 				const user = await getUser(userlogin, true);

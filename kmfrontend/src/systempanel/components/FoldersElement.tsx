@@ -158,6 +158,7 @@ export default class FoldersElement extends Component<FoldersElementProps, Folde
 													const value = this.state.value as string[];
 													value.splice(index, 1);
 													this.setState({ value: value });
+													if (this.props.onChange) this.props.onChange(value);
 												}}
 												disabled={this.props.disabled}
 											/>

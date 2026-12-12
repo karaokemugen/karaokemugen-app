@@ -220,6 +220,7 @@ function KaraLine(props: IProps) {
 	};
 
 	const transferKara = async (_, pos?: number) => {
+		if (isAddingKara.current) return;
 		try {
 			await addKara(_, pos);
 			deleteKara();

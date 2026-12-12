@@ -79,6 +79,8 @@ async function fetchFeed(url: string, name: string): Promise<Feed> {
 				return true;
 			});
 		} else if (feed?.feed?.entry) {
+			// A feed with a single entry is parsed as an object
+			if (!Array.isArray(feed.feed.entry)) feed.feed.entry = [feed.feed.entry];
 			feed.feed.entry.forEach((element: any) => {
 				if (element.content._text)
 					element.content._text = element.content._text.replace(/href="\//g, `href="${new URL(url).origin}/`);

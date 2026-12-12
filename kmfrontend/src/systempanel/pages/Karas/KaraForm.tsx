@@ -879,7 +879,7 @@ function KaraForm(props: KaraFormProps) {
 			form.isFieldsTouched([
 				'versions',
 				'series',
-				'language',
+				'langs',
 				'songtypes',
 				'singers',
 				'singergroups',

@@ -878,7 +878,7 @@ function Playlist(props: IProps) {
 	};
 
 	const deleteCheckedFavorites = async () => {
-		const listKara = data.content.filter(a => a.checked);
+		const listKara = data.content.filter(a => a?.checked);
 		if (listKara.length === 0) {
 			displayMessage('warning', i18next.t('SELECT_KARAS_REQUIRED'));
 			return;
@@ -890,7 +890,7 @@ function Playlist(props: IProps) {
 	};
 
 	const acceptCheckedKara = async () => {
-		const listKara = data.content.filter(a => a.checked);
+		const listKara = data.content.filter(a => a?.checked);
 		if (listKara.length === 0) {
 			displayMessage('warning', i18next.t('SELECT_KARAS_REQUIRED'));
 			return;
@@ -904,7 +904,7 @@ function Playlist(props: IProps) {
 	};
 
 	const refuseCheckedKara = async () => {
-		const listKara = data.content.filter(a => a.checked);
+		const listKara = data.content.filter(a => a?.checked);
 		if (listKara.length === 0) {
 			displayMessage('warning', i18next.t('SELECT_KARAS_REQUIRED'));
 			return;

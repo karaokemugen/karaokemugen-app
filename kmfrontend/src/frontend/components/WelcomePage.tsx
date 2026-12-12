@@ -160,7 +160,7 @@ function WelcomePage() {
 			for (const base of repos) {
 				if (base?.body) {
 					base.body = JSON.parse(base.body);
-					if (base.body?.feed?.entry[0].summary?._text) {
+					if (base.body?.feed?.entry?.[0]?.summary?._text) {
 						// Gitlab's feed doesn't report date anymore so we have to calculate it. We name base tags with the previous month as in 'the situation at the end of this month'. So when we have a tagname of 202410, the date it's created is actually 2024-11-01.
 						const item = base.body.feed.entry[0];
 						const date = item.title._text;
@@ -184,7 +184,7 @@ function WelcomePage() {
 								.concat('/CHANGELOG.md'),
 							type: 'base',
 						});
-					} else if (base.body?.rss?.channel?.item[0].title?._text) {
+					} else if (base.body?.rss?.channel?.item?.[0]?.title?._text) {
 						const item = base.body.rss.channel.item[0];
 						news.push({
 							html: '',

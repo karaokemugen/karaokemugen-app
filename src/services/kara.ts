@@ -149,7 +149,7 @@ export async function getKaras(params: KaraParams): Promise<KaraList> {
 	} catch (err) {
 		sentry.addErrorInfo('args', JSON.stringify(arguments, null, 2));
 		sentry.error(err);
-		throw new ErrorKM('SONG_LIST_ERROR', 500, false);
+		throw err instanceof ErrorKM ? err : new ErrorKM('SONG_LIST_ERROR', 500, false);
 	} finally {
 		profile('getKaras');
 	}

@@ -401,7 +401,7 @@ export default function KaraDetail(props: IProps) {
 							<InlineTag
 								tag={kara.series[0] || kara.singergroups[0] || kara.singers[0]}
 								scope={props.scope}
-								tagType={kara.series[0] ? 1 : 2}
+								tagType={kara.series[0] ? 1 : kara.singergroups[0] ? 17 : 2}
 							/>
 						</h5>
 					</div>

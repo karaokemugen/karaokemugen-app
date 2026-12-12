@@ -11,7 +11,7 @@ const service = 'SSH';
 
 export async function generateSSHKey(repoName: string, username: string) {
 	const keyFile = getKeyFileName(repoName);
-	await removeSSHKey(keyFile, username);
+	await removeSSHKey(repoName, username);
 	try {
 		await execa('ssh-keygen', ['-t', 'ed25519', '-f', keyFile, '-q', '-C', `${username}@${repoName}`, '-N', '']);
 	} catch (err) {

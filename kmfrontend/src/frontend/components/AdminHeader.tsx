@@ -158,7 +158,7 @@ function AdminHeader(props: IProps) {
 				dateWithTime = null;
 			}
 		} else dateWithTime = null;
-		const data = expand('Karaoke.RestrictInterfaceAtTime', dateWithTime?.toDate());
+		const data = expand('Karaoke.RestrictInterfaceAtTime', dateWithTime?.toDate() ?? null);
 		commandBackend(WS_CMD.UPDATE_SETTINGS, { setting: data }).catch(() => {});
 	};
 
