@@ -306,11 +306,11 @@ export function wipeDownloads() {
 export async function waitForSongsToDownload(kids: string[]): Promise<void> {
 	return new Promise((resolvePromise, reject) => {
 		const songs = new Set(kids);
-		on('songDownloaded', (kid: string) => {
-			songs.delete(kid);
+		on('songDownloaded', (kid: string[]) => {
+			songs.delete(kid[0]);
 			if (songs.size === 0) resolvePromise();
 		});
-		once('songDownloadFailed', (obj: any) => {
+		once('songDownloadFailed', ([obj]: any) => {
 			logger.error(`Failed to download one song (KID ${ obj.download?.kid } - NAME: ${obj.download?.name }) Error : ${obj.err}`, { service })
 			reject(new ErrorKM('FAILED_TO_DOWNLOAD_SONG', 500, false));
 		});
