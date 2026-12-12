@@ -505,6 +505,7 @@ function sanitizeLogin(login: string): string {
 			.replaceAll("'", '')
 			.replaceAll('/', '_')
 			.replaceAll('<', '')
+			.replaceAll('@', '')
 			.replaceAll('?', '_')
 			.replaceAll('"', '')
 	);
