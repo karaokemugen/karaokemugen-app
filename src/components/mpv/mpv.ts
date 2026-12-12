@@ -1100,7 +1100,7 @@ export class Players {
 			await this.exec({ command: ['seek', delta] });
 		} catch (err) {
 			logger.error('Unable to seek', { service, obj: err });
-			sentry.error(err);
+			if (!err?.message?.includes('error running command')) sentry.error(err);
 			throw err;
 		}
 	}
@@ -1114,7 +1114,7 @@ export class Players {
 			await this.exec({ command: ['seek', pos, 'absolute'] });
 		} catch (err) {
 			logger.error('Unable to go to position', { service, obj: err });
-			sentry.error(err);
+			if (!err?.message?.includes('error running command')) sentry.error(err);
 			throw err;
 		}
 	}

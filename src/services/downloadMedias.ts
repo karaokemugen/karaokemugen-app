@@ -46,7 +46,7 @@ async function listRemoteMedias(repo: string) {
 		return remote;
 	} catch (err) {
 		logger.error(`Failed to fetch current media list : ${err}`, { service, obj: err });
-		if (isAxiosError(err) && err.response?.status === 504) {
+		if (isAxiosError(err) && (err.response?.status === 504 || err.code === 'ECONNABORTED')) {
 			throw new ErrorKM('INSTANCE_NOT_RESPONDING', 504, false);
 		}
 		Sentry.error(err);

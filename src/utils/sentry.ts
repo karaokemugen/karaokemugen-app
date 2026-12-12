@@ -32,6 +32,10 @@ class ElectronSentryLogger extends SentryLogger {
 				'no space left on device',
 				'No space left on device',
 				'net::ERR_INTERNET_DISCONNECTED',
+				'connect ETIMEDOUT',
+				'read ECONNRESET',
+				'timeout of 20000ms exceeded',
+				'REPOSITORY_UNREACHABLE',
 			],
 			beforeSend: (event, _hint) => {
 				// Testing for precise falseness. If errortracking is undefined or if getconfig doesn't return anything, errors are not sent.
