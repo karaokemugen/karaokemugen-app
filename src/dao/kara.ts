@@ -137,6 +137,8 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 		orderClauses.push(`mediasize ${params.direction === 'asc' ? '' : 'DESC'}`);
 	} else if (params.order === 'history') {
 		orderClauses.push(`lastplayed_at ${params.direction === 'asc' ? '' : 'DESC'} NULLS LAST`);
+		// History only lists songs which have been played at least once, not the whole library
+		havingClause = 'HAVING COUNT(p.*) > 0';
 	} else if (params.order === 'sessionPlayed') {
 		orderClauses.push('p.played_at');
 		groupClauses.push('p.played_at');
