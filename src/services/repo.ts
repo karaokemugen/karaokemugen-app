@@ -33,7 +33,14 @@ import { ASSFileCleanup } from '../lib/utils/ass.js';
 import { getConfig, resolvedPathRepos } from '../lib/utils/config.js';
 import { repoAutoMediaDownloadType, repoUploadMethods, uuidRegexp } from '../lib/utils/constants.js';
 import { ErrorKM } from '../lib/utils/error.js';
-import { asyncCheckOrMkdir, listAllFiles, moveAll, relativePath, resolveFileInDirs } from '../lib/utils/files.js';
+import {
+	asyncCheckOrMkdir,
+	listAllFiles,
+	moveAll,
+	relativePath,
+	replaceOctalByUnicode,
+	resolveFileInDirs,
+} from '../lib/utils/files.js';
 import HTTP, { fixedEncodeURIComponent } from '../lib/utils/http.js';
 import logger, { profile } from '../lib/utils/logger.js';
 import { sortJSON } from '../lib/utils/objectHelpers.js';
@@ -414,7 +421,17 @@ export async function updateZipRepo(name: string) {
 							localCommit
 						)}`
 					);
-					await writeFullPatchedFiles(fullFiles.data as DiffChanges[], repo);
+
+					// Keep track of deleted or leftovers of renamed files from the patch itself
+					const fullChanges = fullFiles.data as DiffChanges[];
+					for (const deleted of (patch.data as string).matchAll(
+						/^diff --git "?a\/[^\n"]+"? "?b\/([^\n"]+)"?\ndeleted file/gm
+					)) {
+						const path = replaceOctalByUnicode(deleted[1]);
+						if (!fullChanges.some(c => c.path === path)) fullChanges.push({ type: 'delete', path });
+					}
+
+					await writeFullPatchedFiles(fullChanges, repo);
 					changes = computeFileChanges(patch.data as string);
 				}
 				logger.debug('Applying changes', { service, obj: { changes } });

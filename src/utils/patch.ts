@@ -123,6 +123,10 @@ export async function writeFullPatchedFiles(fullFiles: DiffChanges[], repo: Repo
 
 export async function applyPatch(patch: string, dir: string) {
 	try {
+		// patch.exe on Windows writes non-ASCII file names wrongly, throw and use the full files fallback instead
+		if (process.platform === 'win32' && /^diff --git .*["\u0080-\uffff]/m.test(patch)) {
+			throw new Error('Patch has non-ASCII file names');
+		}
 		const patchProcess = execa(
 			getState().binPath.patch,
 			[
