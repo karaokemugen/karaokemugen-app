@@ -10,7 +10,7 @@ import { APIMessage } from '../lib/services/frontend.js';
 import { getConfig, resolvedPath, setConfig } from '../lib/utils/config.js';
 import { ErrorKM } from '../lib/utils/error.js';
 import logger, { profile } from '../lib/utils/logger.js';
-import { emit, on } from '../lib/utils/pubsub.js';
+import { emit, once } from '../lib/utils/pubsub.js';
 import { emitWS } from '../lib/utils/ws.js';
 import { BackgroundType } from '../types/backgrounds.js';
 import { MpvHardwareDecodingOptions } from '../types/mpvIPC.js';
@@ -131,7 +131,7 @@ export async function next() {
 			if (conf.Karaoke.Poll.Enabled) {
 				try {
 					await startPoll();
-					on('songPollResult', () => {
+					once('songPollResult', () => {
 						// We're not at the end of playlist anymore!
 						getNextSong()
 							.then(kara => setPlaying(kara.plcid, currentPlaid))

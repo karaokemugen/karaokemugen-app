@@ -259,7 +259,7 @@ function TagForm(props: TagsFormProps) {
 							: null,
 					aliases: props.tag?.aliases,
 					noLiveDownload: props.tag?.noLiveDownload,
-					priority: props.tag?.priority ? props.tag?.priority : 10,
+					priority: props.tag?.priority ?? 10,
 					karafile_tag: props.tag?.karafile_tag,
 					malID: props.tag?.external_database_ids?.myanimelist?.toString(),
 					anilistID: props.tag?.external_database_ids?.anilist?.toString(),
