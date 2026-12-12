@@ -1705,7 +1705,8 @@ function balancePlaylist(playlist: DBPLC[]) {
 	for (const pool of balance) {
 		const values = [...pool.values()];
 		// If last of previous pool and first of current pool have same user
-		if (newPlaylist.length > 0 && newPlaylist[newPlaylist.length - 1].balanceUID === values[0].balanceUID) {
+		const last = newPlaylist[newPlaylist.length - 1];
+		if (last && (last.balanceUID || last.username) === (values[0].balanceUID || values[0].username)) {
 			values.push(values.shift());
 		}
 		newPlaylist.push(...values);
