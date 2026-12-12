@@ -590,6 +590,7 @@ export function addPlayedKaraToQuiz(kid: string) {
 
 export async function getPlayedKarasInQuiz(): Promise<KaraList> {
 	try {
+		if (getState().quiz.KIDsPlayed.length === 0) return { content: [], avatars: {}, i18n: {}, infos: { count: 0, from: 0, to: 0 } };
 		const karasFromDB = await getKaras({
 			q: `k:${getState().quiz.KIDsPlayed.join(',')}`,
 		});
