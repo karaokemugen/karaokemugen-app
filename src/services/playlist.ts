@@ -1175,10 +1175,12 @@ export async function randomizePLC(plc_ids: number[]) {
 		if (pls_in_plcs.size > 1) throw new ErrorKM('INVALID_DATA', 400, false);
 		const pl = await getPlaylistContentsMini(plcs[0].plaid);
 		// Determine where the flag_playing is in our PL and what's the latest position
-		const playingPos = pl.find(plc => plc.flag_playing)?.pos || 0;
+		const playingPLC = pl.find(plc => plc.flag_playing);
+		const playingPos = playingPLC?.pos || 0;
 		const maxPos = Math.max(...pl.map(plc => plc.pos));
 		for (const plc of plcs) {
-			const randomPos = Math.floor(Math.random() * (maxPos - playingPos) + playingPos);
+			if (plc.plcid === playingPLC?.plcid) continue; // Never move the currently playing song
+			const randomPos = Math.floor(Math.random() * (maxPos - playingPos) + playingPos) + 1;
 			await editPLC([plc.plcid], { pos: randomPos });
 		}
 	} catch (err) {
