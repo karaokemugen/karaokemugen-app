@@ -23,10 +23,11 @@ describe('Player', () => {
 		});
 		const data = await commandBackend(token, 'displayPlayerMessage', {
 			message: 'Hello world',
+			duration: 5000,
 			destination: 'users',
 		});
 		expect(data.code).to.be.equal(200);
-		expect(await message).to.be.equal('Hello world');
+		expect(await message).to.deep.equal({ message: 'Hello world', duration: 5000 });
 	});
 
 	it('Play a song', async () => {
