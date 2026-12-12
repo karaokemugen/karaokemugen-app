@@ -696,7 +696,6 @@ WHERE fk_plaid = $1;
 export const sqlsetPlaying = `
 UPDATE playlist
 SET fk_plcid_playing = $1
-FROM playlist_content
 WHERE pk_plaid = $2;
 `;
 
