@@ -54,7 +54,6 @@ function KaraList(props: KaraListProps) {
 	const tagFilterType: 'AND' | 'OR' = props.tagFilterType || 'AND';
 
 	useEffect(() => {
-		refresh();
 		getTags();
 	}, []);
 
@@ -71,7 +70,7 @@ function KaraList(props: KaraListProps) {
 
 	useEffect(() => {
 		refresh();
-	}, [tagFilter, currentPage]);
+	}, [tagFilter, currentPage, currentPageSize]);
 
 	const KIDUpdated = async (
 		event: {
