@@ -372,6 +372,7 @@ export async function emptyPlaylist(plaid: string, refresh = true): Promise<stri
 export async function swapPLCs(plcid1: number, plcid2: number, token: OldJWTToken) {
 	if (!getConfig().Playlist.AllowPublicCurrentPlaylistItemSwap) throw new ErrorKM('PLC_SWAP_FORBIDDEN', 403);
 	const plcs = await getPLCInfoMini([plcid1, plcid2]);
+	if (plcs.length !== 2) throw new ErrorKM('UNKNOWN_PLAYLIST_ITEM', 404, false);
 	if (
 		token.role !== 'admin' &&
 		(plcs.some(plc => plc.username !== token.username || plc.flag_playing) || plcs[0].plaid !== plcs[1].plaid)
