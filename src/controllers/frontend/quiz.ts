@@ -24,7 +24,7 @@ export default function quizController(router: SocketIOApp) {
 	router.route(WS_CMD.START_GAME, async (socket, req) => {
 		await runChecklist(socket, req, 'admin', 'limited');
 		try {
-			check(req.body, z.object({ 
+			check(req.body, z.object({
 				gamename: z.string(),
 				playlist: z.uuidv4(),
 				settings: z.object({
@@ -72,7 +72,7 @@ export default function quizController(router: SocketIOApp) {
 						Speed: z.number().optional(),
 					}),
 					PlayerMessage: z.string().optional(),
-				}),
+				}).nullish(),
 			}));
 			await startGame(req.body.gamename, req.body.playlist, req.body.settings);
 		} catch (err) {

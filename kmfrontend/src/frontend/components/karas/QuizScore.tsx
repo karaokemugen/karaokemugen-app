@@ -43,7 +43,7 @@ function QuizScore() {
 		};
 
 		const qResult = () => {
-			setForceScore(!forceScore);
+			setForceScore(f => !f);
 		};
 
 		commandBackend(WS_CMD.GET_GAME_STATE).then(gameState => {
