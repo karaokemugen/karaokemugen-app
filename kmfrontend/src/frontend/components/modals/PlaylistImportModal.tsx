@@ -246,6 +246,7 @@ function PlaylistImportModal(props: IProps) {
 						commandBackend(WS_CMD.ADD_REPO, {
 							Name: repoName,
 							Online: true,
+							Secure: true,
 							Enabled: true,
 							SendStats: false,
 							AutoMediaDownloads: 'updateOnly',
