@@ -1024,6 +1024,7 @@ export async function copyKaraToPlaylist(plc_ids: number[], plaid: string, pos?:
 					notifyUserOfSongPlayTime(plc.plcid, plc.username);
 				}
 			}
+			await checkCurrentPlaylistRestrictInterfaceTime();
 		}
 		if (plaid === state.publicPlaid) {
 			emitWS(
