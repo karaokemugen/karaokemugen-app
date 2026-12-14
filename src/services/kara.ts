@@ -156,8 +156,9 @@ export async function getKaras(params: KaraParams): Promise<KaraList> {
 }
 
 export async function fetchPopularSongs() {
+	const conf = getConfig();
+	if (!conf.Online.FetchPopularSongs) return;
 	try {
-		const conf = getConfig();
 		profile('initPopularSongs');
 		// Requested number is a number but we store it as a string because we feed it to COPY FROM later.
 		const popularKIDs: Map<string, string> = new Map();

@@ -36,6 +36,7 @@ import logger from '../lib/utils/logger.js';
 import { removeNulls } from '../lib/utils/objectHelpers.js';
 import { emit } from '../lib/utils/pubsub.js';
 import { emitWS } from '../lib/utils/ws.js';
+import { fetchPopularSongs } from '../services/kara.js';
 import {
 	displayInfo,
 	displayQRCode,
@@ -288,6 +289,8 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 			});
 	// Toggling random song after end message
 	config.Playlist.RandomSongsAfterEndMessage ? initAddASongMessage() : stopAddASongMessage();
+	// Toggling popular songs, fetch them right away
+	if (state.ready && config.Online.FetchPopularSongs && !oldConfig.Online.FetchPopularSongs) fetchPopularSongs();
 	// Toggling Discord RPC
 	config.Online.Discord.DisplayActivity ? initDiscordRPC() : stopDiscordRPC();
 	// Streamer mode
