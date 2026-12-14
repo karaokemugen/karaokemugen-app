@@ -160,44 +160,44 @@ function WelcomePage() {
 			for (const base of repos) {
 				if (base?.body) {
 					base.body = JSON.parse(base.body);
-					if (base.body?.feed?.entry?.[0]?.summary?._text) {
+					if (base.body?.format === 'atom' && base.body?.feed?.entries?.[0]?.summary?.value) {
 						// Gitlab's feed doesn't report date anymore so we have to calculate it. We name base tags with the previous month as in 'the situation at the end of this month'. So when we have a tagname of 202410, the date it's created is actually 2024-11-01.
-						const item = base.body.feed.entry[0];
-						const date = item.title._text;
+						const item = base.body.feed.entries[0];
+						const date = item.title.value;
 						const year = date.substring(0, 4);
 						const month = date.substring(4);
 						const dateObj = new Date(`${year}-${month}-01`);
 						const realDate = new Date(dateObj.setMonth(dateObj.getMonth() + 1));
 						news.push({
-							html: item.summary._text,
+							html: item.summary.value,
 							date,
 							dateStr: dayjs(realDate).format('L LTS'),
 							title:
 								i18next.t('WELCOME_PAGE.BASE_UPDATE') +
 								' : ' +
-								base.body.feed.title._text +
-								(item.summary._text
-									? ' - ' + item.summary._text
+								base.body.feed.title?.value +
+								(item.summary.value
+									? ' - ' + item.summary.value
 									: ''),
-							link: (item.link._attributes.href as string)
+							link: (item.links[0].href as string)
 								.replace('tags', 'raw')
 								.concat('/CHANGELOG.md'),
 							type: 'base',
 						});
-					} else if (base.body?.rss?.channel?.item?.[0]?.title?._text) {
-						const item = base.body.rss.channel.item[0];
+					} else if (base.body?.format === 'rss' && base.body?.feed?.items?.[0]?.title) {
+						const item = base.body.feed.items[0];
 						news.push({
 							html: '',
-							date:item.pubDate._text, 
-							dateStr: dayjs(item.pubDate._text).format('L LTS'),
+							date:item.pubDate, 
+							dateStr: dayjs(item.pubDate).format('L LTS'),
 							title:
 								i18next.t('WELCOME_PAGE.BASE_UPDATE') +
 								' : ' +
-								base.body.rss.channel.title._text +
-								(item.title._text
-									? ' - ' + item.title._text
+								base.body.feed.title +
+								(item.title
+									? ' - ' + item.title
 									: ''),
-							link: item.link._text,
+							link: item.link,
 							type: 'base',
 						});
 					}
@@ -207,25 +207,25 @@ function WelcomePage() {
 			if (appli?.body) {
 				appli.body = JSON.parse(appli.body);
 				news.push({
-					html: appli.body.feed.entry[0].content._text,
-					date: appli.body.feed.entry[0].updated._text,
-					dateStr: dayjs(appli.body.feed.entry[0].updated._text).format('L LTS'),
-					title: i18next.t('WELCOME_PAGE.APP_UPDATE') + ' : ' + appli.body.feed.entry[0].title._text,
-					link: appli.body.feed.entry[0].link._attributes.href,
+					html: appli.body.feed.entries[0].content?.value,
+					date: appli.body.feed.entries[0].updated,
+					dateStr: dayjs(appli.body.feed.entries[0].updated).format('L LTS'),
+					title: i18next.t('WELCOME_PAGE.APP_UPDATE') + ' : ' + appli.body.feed.entries[0].title?.value,
+					link: appli.body.feed.entries[0].links[0].href,
 					type: 'app',
 				});
 			}
 
 			if (mast?.body) {
 				mast.body = JSON.parse(mast.body);
-				const max = mast.body.rss.channel.item.length > 3 ? 3 : mast.body.rss.channel.item.length;
+				const max = mast.body.feed.items.length > 3 ? 3 : mast.body.feed.items.length;
 				for (let i = 0; i < max; i++) {
 					news.push({
-						html: mast.body.rss.channel.item[i].description._text,
-						date: mast.body.rss.channel.item[i].pubDate._text,
-						dateStr: dayjs(mast.body.rss.channel.item[i].pubDate._text).format('L LTS'),
+						html: mast.body.feed.items[i].description,
+						date: mast.body.feed.items[i].pubDate,
+						dateStr: dayjs(mast.body.feed.items[i].pubDate).format('L LTS'),
 						title: i18next.t('WELCOME_PAGE.MASTODON_UPDATE'),
-						link: mast.body.rss.channel.item[i].link._text,
+						link: mast.body.feed.items[i].link,
 						type: 'mast',
 					});
 				}

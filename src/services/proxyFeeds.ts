@@ -1,5 +1,5 @@
 // Node modules
-import { xml2js } from 'xml-js';
+import { parseFeed } from 'feedsmith';
 
 import { getRepoManifest } from '../lib/services/repo.js';
 import HTTP from '../lib/utils/http.js';
@@ -68,25 +68,17 @@ async function fetchFeed(url: string, name: string): Promise<Feed> {
 	let body: any;
 	try {
 		const response = await HTTP.get(url);
-		const feed: any = xml2js(response.data as any, { compact: true });
+		const { format, feed } = parseFeed(response.data);
 		// For Mastodon, we filter out #KaraokeMugen toots because we don't want to be spammed.
-		if (name === 'mastodon') {
-			feed.rss.channel.item = feed.rss.channel.item.filter((item: any) => {
-				if (item.category) {
-					if (Array.isArray(item.category)) return !item.category.find(c => c._text === 'karaokemugen');
-					return item.category._text !== 'karaokemugen';
-				}
-				return true;
-			});
-		} else if (feed?.feed?.entry) {
-			// A feed with a single entry is parsed as an object
-			if (!Array.isArray(feed.feed.entry)) feed.feed.entry = [feed.feed.entry];
-			feed.feed.entry.forEach((element: any) => {
-				if (element.content._text)
-					element.content._text = element.content._text.replace(/href="\//g, `href="${new URL(url).origin}/`);
+		if (name === 'mastodon' && format === 'rss') {
+			feed.items = feed.items.filter(item => !item.categories?.some(c => c.name === 'karaokemugen'));
+		} else if (format === 'atom') {
+			feed.entries?.forEach(element => {
+				if (element.content?.value)
+					element.content.value = element.content.value.replace(/href="\//g, `href="${new URL(url).origin}/`);
 			});
 		}
-		body = JSON.stringify(feed);
+		body = JSON.stringify({ format, feed });
 	} catch (err) {
 		logger.warn(`Unable to fetch feed ${name}`, { service, obj: err });
 		body = null;
