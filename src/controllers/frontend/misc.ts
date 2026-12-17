@@ -16,7 +16,7 @@ import { backupConfig, editConfig, getPublicConfig } from '../../utils/config.js
 import { initializationCatchphrases } from '../../utils/constants.js';
 import { getDisplays } from '../../utils/displays.js';
 import { browseFs } from '../../utils/files.js';
-import { selectLogFile } from '../../utils/logger.js';
+import { getLogFiles, selectLogFile, sendLogFiles } from '../../utils/logger.js';
 import { dumpPG, restorePG } from '../../utils/postgresql.js';
 import { getPlayerState, getPublicState, getState } from '../../utils/state.js';
 import { runChecklist } from '../middlewares.js';
@@ -29,6 +29,25 @@ export default function miscController(router: SocketIOApp) {
 		await runChecklist(socket, req, 'admin');
 		try {
 			await selectLogFile();
+		} catch (err) {
+			throw { code: err.code || 500, message: APIMessage(err.message) };
+		}
+	});
+	router.route(WS_CMD.GET_LOG_FILES, async (socket, req) => {
+		await runChecklist(socket, req, 'admin');
+		try {
+			return await getLogFiles();
+		} catch (err) {
+			throw { code: err.code || 500, message: APIMessage(err.message) };
+		}
+	});
+	router.route(WS_CMD.SEND_LOGS, async (socket, req) => {
+		await runChecklist(socket, req, 'admin');
+		try {
+			check(req.body, z.object({
+				files: z.array(z.string()),
+			}));
+			return await sendLogFiles(req.body.files, req.body.comment);
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };
 		}

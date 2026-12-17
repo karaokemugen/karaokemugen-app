@@ -2,6 +2,7 @@ import * as SentryElectron from '@sentry/electron/main';
 import Transport from 'winston-transport';
 
 import { getConfig } from '../lib/utils/config.js';
+import { ErrorKM } from '../lib/utils/error.js';
 import SentryLogger from '../lib/utils/sentry.js';
 import { getState } from './state.js';
 
@@ -52,6 +53,49 @@ class ElectronSentryLogger extends SentryLogger {
 		this.Sentry.init(options);
 		this.SentryInitialized = true;
 		console.log('Sentry initialized');
+	}
+
+	sendLogs(
+		files: { filename: string; data: Buffer }[],
+		comment?: string
+	): Promise<{ eventId: string; queued: boolean }> {
+		// Sending logs is based on explicit user request and does not need the consent setting
+		const names = files.map(f => f.filename).join(', ');
+		const eventId: string = this.Sentry.captureFeedback(
+			{ message: comment ? `${comment}\n\nLog files: ${names}` : `Log files sent by user: ${names}` },
+			{
+				attachments: files.map(({ filename, data }) => ({
+					filename,
+					data,
+					contentType: filename.endsWith('.gz') ? 'application/gzip' : 'text/plain',
+				})),
+			}
+		);
+		
+		// Wait for upload confirmation
+		const client = this.Sentry.getClient();
+		return new Promise((resolve, reject) => {
+			let transported = false;
+			const timeout = setTimeout(() => done(new ErrorKM('LOG_SEND_ERROR', 500, false)), 300000);
+			const offEnvelope = client.on('afterEnvelope', envelope => {
+				if (envelope[0].event_id === eventId) transported = true;
+			});
+			const offEvent = client.on('afterSendEvent', (event, response) => {
+				if (event.event_id !== eventId) return;
+				const status = response?.statusCode;
+				if (status >= 200 && status < 300) done(null, false);
+				else if (status === 413) done(new ErrorKM('LOG_SEND_TOO_LARGE', 413, false));
+				else if (status === undefined && transported) done(null, true);
+				else done(new ErrorKM('LOG_SEND_ERROR', 500, false));
+			});
+			function done(err: ErrorKM, queued?: boolean) {
+				clearTimeout(timeout);
+				offEnvelope();
+				offEvent();
+				if (err) reject(err);
+				else resolve({ eventId, queued });
+			}
+		});
 	}
 }
 

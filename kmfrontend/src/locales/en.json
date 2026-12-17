@@ -2002,6 +2002,11 @@
 		"PL_EXPORT_MEDIA_ERROR": "Error when exporting playlist media",
 		"INVALID_ONLINE_TOKEN": "Invalid online token",
 		"LOG_VIEW_ERROR": "Unable to open file explorer on log directory",
+		"LOG_SEND_DISABLED": "Sending logs is not available",
+		"LOG_SEND_ERROR": "Unable to send the log files",
+		"LOG_LIST_ERROR": "Unable to list the log files",
+		"LOG_SEND_INVALID_FILES": "Select at least one log file to send",
+		"LOG_SEND_TOO_LARGE": "The selected log files are too large, select fewer files",
 		"USER_ALREADY_EXISTS_LOCALLY": "User already exists locally",
 		"SESSION_DELETE_ACTIVE_ERROR": "The active session cannot be deleted.",
 		"SESSION_GET_ERROR": "Error getting session",
@@ -2220,7 +2225,14 @@
 			"DEBUG": "Debug"
 		},
 		"SHOW_DETAILS": "Show details",
-		"SELECT_LOG": "Select log in file manager"
+		"SELECT_LOG": "Select log in file manager",
+		"SEND_LOGS": "Send logs to developers",
+		"SEND_LOGS_CONFIRM": "The selected logs will be sent to the Karaoke Mugen developers.",
+		"SEND": "Send",
+		"SEND_LOGS_SUCCESS": "Logs sent",
+		"SEND_LOGS_EVENT_ID": "This is your reference id - give it to the developers when asked so they can find your logs:",
+		"SEND_LOGS_QUEUED": "Sentry cannot be reached. The logs will be sent when the connection is back.",
+		"SEND_LOGS_COMMENT_PLACEHOLDER": "Comment or issue description"
 	},
 	"CHIBI": {
 		"FOCUS": "Go back to Karaoke Mugen",

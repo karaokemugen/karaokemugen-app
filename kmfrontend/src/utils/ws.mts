@@ -153,6 +153,8 @@ export const WS_CMD = {
 	// AREA src\controllers\frontend\misc.ts
 	GET_SERVERS_FROM_UPLINK: defineWSCmd<undefined, KMServerFull[]>('getServersFromUplink'),
 	OPEN_LOG_FILE: defineWSCmd<undefined, void>('openLogFile'),
+	GET_LOG_FILES: defineWSCmd<undefined, { name: string; size: number }[]>('getLogFiles'),
+	SEND_LOGS: defineWSCmd<{ files: string[]; comment?: string }, { eventId: string; queued: boolean }>('sendLogs'),
 	GET_MIGRATIONS_FRONTEND: defineWSCmd<undefined, MigrationsFrontend[]>('getMigrationsFrontend'),
 	SET_MIGRATIONS_FRONTEND: defineWSCmd<{ mig: MigrationsFrontend }, void>('setMigrationsFrontend'),
 	GET_REMOTE_DATA: defineWSCmd<undefined, RemoteStatusData>('getRemoteData'),

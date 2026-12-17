@@ -1,6 +1,9 @@
 import { ArrowRightOutlined } from '@ant-design/icons';
-import { Button, Collapse, Layout, Select, Timeline } from 'antd';
+import { faPaperPlane } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Button, Checkbox, Collapse, Input, Layout, Modal, Select, Timeline, Typography } from 'antd';
 import i18next from 'i18next';
+import prettyBytes from 'pretty-bytes';
 import { Component } from 'react';
 
 import GlobalContext from '../../store/context';
@@ -64,6 +67,56 @@ class Log extends Component<unknown, LogState> {
 		commandBackend(WS_CMD.OPEN_LOG_FILE);
 	};
 
+	sendLogs = async () => {
+		const files = await commandBackend(WS_CMD.GET_LOG_FILES);
+		let selected: string[] = [];
+		let comment = '';
+		Modal.confirm({
+			title: i18next.t('LOGS.SEND_LOGS'),
+			content: (
+				<>
+					<p>{i18next.t('LOGS.SEND_LOGS_CONFIRM')}</p>
+					<Checkbox.Group
+						style={{ display: 'flex', flexDirection: 'column', maxHeight: '50vh', overflowY: 'auto' }}
+						options={files.map(f => ({ label: `${f.name} (${prettyBytes(f.size)})`, value: f.name }))}
+						onChange={values => (selected = values)}
+					/>
+					<Input.TextArea
+						maxLength={2000}
+						style={{ resize: 'none' }}
+						placeholder={i18next.t('LOGS.SEND_LOGS_COMMENT_PLACEHOLDER')}
+						onChange={e => (comment = e.target.value)}
+					/>
+				</>
+			),
+			okText: i18next.t('LOGS.SEND'),
+			cancelText: i18next.t('CANCEL'),
+			onOk: async close => {
+				try {
+					const { eventId, queued } = await commandBackend(
+						WS_CMD.SEND_LOGS,
+						{ files: selected, comment },
+						false,
+						330000
+					);
+					Modal.success({
+						title: i18next.t('LOGS.SEND_LOGS_SUCCESS'),
+						content: (
+							<>
+								{queued ? <p>{i18next.t('LOGS.SEND_LOGS_QUEUED')}</p> : null}
+								<p>{i18next.t('LOGS.SEND_LOGS_EVENT_ID')}</p>
+								<Typography.Text code copyable>
+									{`id:${eventId}`}
+								</Typography.Text>
+							</>
+						),
+					});
+				} catch (_) { }
+				close();
+			},
+		});
+	};
+
 	render() {
 		return (
 			<>
@@ -82,6 +135,13 @@ class Log extends Component<unknown, LogState> {
 					/>
 					<Button type="primary" style={{ marginRight: '1em' }} onClick={this.openLogFile}>
 						{i18next.t('LOGS.SELECT_LOG')}
+					</Button>
+					<Button
+						style={{ float: 'right' }}
+						icon={<FontAwesomeIcon icon={faPaperPlane} />}
+						onClick={this.sendLogs}
+					>
+						{i18next.t('LOGS.SEND_LOGS')}
 					</Button>
 					<Timeline reverse={true}>
 						{this.state.log.map((line, i) => {
