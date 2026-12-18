@@ -293,6 +293,13 @@ export default function Git() {
 			width: '80%',
 			content: (
 				<div
+					className="km-file-diff"
+					onScrollCapture={e => {
+						// Keep scroll of both sides of the diff in sync
+						const side = e.target as HTMLElement;
+						const otherSide = side.nextElementSibling ?? side.previousElementSibling;
+						if (otherSide) otherSide.scrollTop = side.scrollTop;
+					}}
 					dangerouslySetInnerHTML={{
 						__html: DOMPurify.sanitize(html(diffJson, {
 							drawFileList: false,

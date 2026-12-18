@@ -509,7 +509,7 @@ function AdminHeader(props: IProps) {
 						value={statusPlayer?.speed}
 						onClick={props.putPlayerCommando}
 					>
-						{(statusPlayer?.speed / 100).toFixed(2)}x
+						{((statusPlayer?.speed ?? 100) / 100).toFixed(2)}x
 					</button>
 					<button
 						title={i18next.t('PLAYERS_CONTROLS.SPEED.UP')}
@@ -556,7 +556,7 @@ function AdminHeader(props: IProps) {
 						value={statusPlayer?.pitch}
 						onClick={props.putPlayerCommando}
 					>
-						{statusPlayer?.pitch}
+						{statusPlayer?.pitch ?? 0}
 					</button>
 					<button
 						title={i18next.t('PLAYERS_CONTROLS.PITCH.UP')}

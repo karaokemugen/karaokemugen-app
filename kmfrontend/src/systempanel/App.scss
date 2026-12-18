@@ -23,6 +23,23 @@
 	}
 }
 
+
+.km-file-diff {
+	.d2h-file-side-diff {
+		max-height: 65vh;
+		overflow-y: auto;
+	}
+	
+	.d2h-code-side-linenumber {
+		position: sticky;
+		left: 0;
+		display: table-cell;
+	}
+	.d2h-code-side-line {
+		padding-left: 0.5em;
+	}
+}
+
 .ant-layout-header {
 	height: auto;
 	line-height: normal;
