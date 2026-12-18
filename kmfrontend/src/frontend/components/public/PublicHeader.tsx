@@ -115,7 +115,7 @@ function PublicHeader(props: IProps) {
 
 	const resizeCheck = () => {
 		if (ref?.current) {
-			const heightCSS = `${ref.current.scrollHeight}px`;
+			const heightCSS = `${ref.current.offsetHeight}px`;
 			setHeight(heightCSS);
 			props.onResize(heightCSS);
 		}
@@ -141,7 +141,7 @@ function PublicHeader(props: IProps) {
 		getSocket().on('quotaAvailableUpdated', updateQuotaAvailable);
 		// This will emit a quotaAvailableUpdated event
 		commandBackend(WS_CMD.REFRESH_USER_QUOTAS);
-		props.onResize(`${ref.current.scrollHeight}px`);
+		props.onResize(`${ref.current.offsetHeight}px`);
 		const observer = new ResizeObserver(resizeCheck);
 		observer.observe(document.getElementById('menu-supp-root'));
 		return () => {
