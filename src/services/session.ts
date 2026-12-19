@@ -1,4 +1,5 @@
 import { createObjectCsvWriter as csvWriter } from 'csv-writer';
+import dayjs from 'dayjs';
 import i18next from 'i18next';
 import { resolve } from 'path';
 import { randomUUID } from 'crypto';
@@ -14,6 +15,7 @@ import {
 	updateSession,
 } from '../dao/session.js';
 import { APIMessage } from '../lib/services/frontend.js';
+import { getSongSeriesSingers, getSongTitle, getSongVersion } from '../lib/services/kara.js';
 import { getConfig, resolvedPath } from '../lib/utils/config.js';
 import { ErrorKM } from '../lib/utils/error.js';
 import { sanitizeFile } from '../lib/utils/files.js';
@@ -234,17 +236,28 @@ export async function exportSession(seid: string): Promise<SessionExports> {
 			selectAllKaras({ order: 'sessionRequested', q: `seid:${seid}`, blacklist: false, ignoreCollections: true }),
 			selectAllKaras({ order: 'sessionPlayed', q: `seid:${seid}`, blacklist: false, ignoreCollections: true }),
 		]);
+		const startedAt = dayjs(session.started_at).format('DD-MM-YYYY HH-mm');
+
+		// If session name already contains the date, replace it by our generic format (that does not contain incompatible filename chars)
+		const dateInName = session.started_at.toLocaleString();
+		const fileName = session.name.includes(dateInName)
+			? sanitizeFile(session.name.replace(dateInName, startedAt))
+			: `${sanitizeFile(session.name)}-${startedAt}`;
 		const sessionExports: SessionExports = {
-			requested: sanitizeFile(`${session.name}.${session.started_at.toISOString()}.requested.csv`),
-			played: sanitizeFile(`${session.name}.${session.started_at.toISOString()}.played.csv`),
-			playedCount: sanitizeFile(`${session.name}.${session.started_at.toISOString()}.playedCount.csv`),
-			requestedCount: sanitizeFile(`${session.name}.${session.started_at.toISOString()}.requestedCount.csv`),
+			requested: `${fileName}-requested.csv`,
+			played: `${fileName}-played.csv`,
+			playedCount: `${fileName}-played-count.csv`,
+			requestedCount: `${fileName}-requested-count.csv`,
 		};
 		const csvRequested = csvWriter({
 			path: resolve(resolvedPath('SessionExports'), sessionExports.requested),
 			header: [
 				{ id: 'requested_at', title: 'REQUESTED AT' },
-				{ id: 'songname', title: 'SONG NAME' },
+				{ id: 'language', title: 'LANGUAGE' },
+				{ id: 'series_singers', title: 'SERIES / SINGERS' },
+				{ id: 'type', title: 'TYPE' },
+				{ id: 'title', title: 'TITLE' },
+				{ id: 'duration', title: 'DURATION' },
 			],
 			alwaysQuote: true,
 		});
@@ -252,7 +265,11 @@ export async function exportSession(seid: string): Promise<SessionExports> {
 			path: resolve(resolvedPath('SessionExports'), sessionExports.played),
 			header: [
 				{ id: 'played_at', title: 'PLAYED AT' },
-				{ id: 'songname', title: 'SONG NAME' },
+				{ id: 'language', title: 'LANGUAGE' },
+				{ id: 'series_singers', title: 'SERIES / SINGERS' },
+				{ id: 'type', title: 'TYPE' },
+				{ id: 'title', title: 'TITLE' },
+				{ id: 'duration', title: 'DURATION' },
 			],
 			alwaysQuote: true,
 		});
@@ -276,6 +293,11 @@ export async function exportSession(seid: string): Promise<SessionExports> {
 			return {
 				played_at: k.lastplayed_at.toLocaleString(),
 				songname: k.songname || k.mediafile,
+				language: k.langs.map(t => t.name.toUpperCase()).sort().join(', '),
+				series_singers: getSongSeriesSingers(k),
+				type: `${k.songtypes.map(t => t.name).join(' ')}${k.songorder || ''}`,
+				title: `${getSongTitle(k)}${getSongVersion(k)}`,
+				duration: `${Math.floor(k.duration / 60)}:${String(k.duration % 60).padStart(2, '0')}`,
 				kid: k.kid,
 			};
 		});
@@ -283,6 +305,11 @@ export async function exportSession(seid: string): Promise<SessionExports> {
 			return {
 				requested_at: k.lastrequested_at.toLocaleString(),
 				songname: k.songname || k.mediafile,
+				language: k.langs.map(t => t.name.toUpperCase()).sort().join(', '),
+				series_singers: getSongSeriesSingers(k),
+				type: `${k.songtypes.map(t => t.name).join(' ')}${k.songorder || ''}`,
+				title: `${getSongTitle(k)}${getSongVersion(k)}`,
+				duration: `${Math.floor(k.duration / 60)}:${String(k.duration % 60).padStart(2, '0')}`,
 				kid: k.kid,
 			};
 		});

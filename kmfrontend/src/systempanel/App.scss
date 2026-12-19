@@ -23,6 +23,17 @@
 	}
 }
 
+.km-session-export-btn-group {
+	margin-top: 1em;
+	.ant-btn {
+		height: auto;
+		padding-block: 4px;
+		white-space: normal;
+		
+		color: white;
+	}
+}
+
 
 .km-file-diff {
 	.d2h-file-side-diff {

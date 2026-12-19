@@ -1559,7 +1559,7 @@
 		"EXPORT": "Export",
 		"SESSION_EXPORTED_BUTTON": "Export data as CSV",
 		"SESSION_EXPORTED_TITLE": "Session data exported",
-		"SESSION_EXPORTED_DESC": "Download session data by clicking on the following links",
+		"SESSION_EXPORTED_DESC": "Download session data by clicking on the following buttons",
 		"SESSION_EXPORT_PLAYED": "History of played songs",
 		"SESSION_EXPORT_PLAYED_COUNT": "Songs played (grouped by number of times played)",
 		"SESSION_EXPORT_REQUESTED": "History of requested songs",

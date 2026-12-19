@@ -1,5 +1,5 @@
-import { DeleteOutlined, EditOutlined, FileExcelOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Checkbox, Divider, Layout, Modal, Table } from 'antd';
+import { DeleteOutlined, DownloadOutlined, EditOutlined, FileExcelOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Checkbox, Divider, Flex, Layout, Modal, Table } from 'antd';
 import i18next from 'i18next';
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
@@ -38,31 +38,44 @@ class SessionList extends Component<unknown, SessionListState> {
 		const exportSession: SessionExports = await commandBackend(WS_CMD.EXPORT_SESSION, { seid: session.seid });
 		Modal.info({
 			title: i18next.t('SESSIONS.SESSION_EXPORTED_TITLE'),
+			width: 640,
 			content: (
 				<div>
 					<div>{i18next.t('SESSIONS.SESSION_EXPORTED_DESC')}</div>
-					<ul>
-						<li>
-							<a href={`/sessionExports/${exportSession.played}`}>
-								{i18next.t('SESSIONS.SESSION_EXPORT_PLAYED')}
-							</a>
-						</li>
-						<li>
-							<a href={`/sessionExports/${exportSession.playedCount}`}>
-								{i18next.t('SESSIONS.SESSION_EXPORT_PLAYED_COUNT')}
-							</a>
-						</li>
-						<li>
-							<a href={`/sessionExports/${exportSession.requested}`}>
-								{i18next.t('SESSIONS.SESSION_EXPORT_REQUESTED')}
-							</a>
-						</li>
-						<li>
-							<a href={`/sessionExports/${exportSession.requestedCount}`}>
-								{i18next.t('SESSIONS.SESSION_EXPORT_REQUESTED_COUNT')}
-							</a>
-						</li>
-					</ul>
+					<Flex vertical align="start" gap="small" className="km-session-export-btn-group">
+						<Button
+							type="primary"
+							icon={<DownloadOutlined />}
+							href={`/sessionExports/${exportSession.played}`}
+							download
+						>
+							{i18next.t('SESSIONS.SESSION_EXPORT_PLAYED')}
+						</Button>
+						<Button
+							type="primary"
+							icon={<DownloadOutlined />}
+							href={`/sessionExports/${exportSession.playedCount}`}
+							download
+						>
+							{i18next.t('SESSIONS.SESSION_EXPORT_PLAYED_COUNT')}
+						</Button>
+						<Button
+							type="primary"
+							icon={<DownloadOutlined />}
+							href={`/sessionExports/${exportSession.requested}`}
+							download
+						>
+							{i18next.t('SESSIONS.SESSION_EXPORT_REQUESTED')}
+						</Button>
+						<Button
+							type="primary"
+							icon={<DownloadOutlined />}
+							href={`/sessionExports/${exportSession.requestedCount}`}
+							download
+						>
+							{i18next.t('SESSIONS.SESSION_EXPORT_REQUESTED_COUNT')}
+						</Button>
+					</Flex>
 				</div>
 			),
 		});
