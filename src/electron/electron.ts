@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { constants } from 'node:os';
 import { join } from 'node:path';
 import url from 'node:url';
 
@@ -61,6 +63,31 @@ export async function startElectron() {
 	// Acquiring lock to prevent two KMs from running at the same time.
 	// Also allows to get us the files we need.
 	if (!app.requestSingleInstanceLock()) process.exit();
+
+	// Workaround for Linux to start km headlessly with just the --cli param
+	// Works without this too, but then an additional param "--ozone-platform=headless" is necessary when the system has no display
+	if (
+		app.commandLine.getSwitchValue('ozone-platform') === 'x11' &&
+		!process.env.DISPLAY &&
+		!app.commandLine.getSwitchValue('display')
+	) {
+		// When no display detected and --cli provided, start headless as child process
+		if (getState().args.includes('--cli') && !process.argv.some(arg => arg.startsWith('--ozone-platform'))) {
+			const args = process.argv.slice(1);
+			args.splice(app.isPackaged ? 0 : 1, 0, '--ozone-platform=headless');
+			console.warn(
+				'No display found, starting headless. Services and containers should pass --ozone-platform=headless themselves'
+			);
+			app.releaseSingleInstanceLock();
+			const child = spawnSync(process.execPath, args, { stdio: 'inherit' });
+			if (child.error) console.error(`Could not start the headless instance: ${child.error.message}`);
+			process.exit(child.status ?? (child.signal ? 128 + constants.signals[child.signal] : 1));
+		}
+		console.error(
+			'No display detected, start from a desktop session or set DISPLAY. For headless runs add --cli or --ozone-platform=headless'
+		);
+		process.exit(1);
+	}
 	app.on('second-instance', (_event, args) => {
 		if (args[args.length - 1] === '--kill') {
 			console.log('An instance of Karaoke Mugen Desktop App is already running, exiting.');
