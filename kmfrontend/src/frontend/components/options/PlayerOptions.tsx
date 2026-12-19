@@ -760,6 +760,24 @@ function PlayerOptions(props: IProps) {
 						</div>
 					</div>
 				))}
+
+			{filterValue === undefined ||
+				(sanitizeSettingsSearchValue(i18next.t('SETTINGS.PLAYER.FAST_RENDERING')).includes(filterValue) && (
+					<div className="settings-line">
+						<label htmlFor="Player.FastRendering">
+							<span className="title">{i18next.t('SETTINGS.PLAYER.FAST_RENDERING')}</span>
+							<br />
+							<span className="tooltip">{i18next.t('SETTINGS.PLAYER.FAST_RENDERING_TOOLTIP')}</span>
+						</label>
+						<div>
+							<Switch
+								idInput="Player.FastRendering"
+								handleChange={onChange}
+								isChecked={config['Player.FastRendering']}
+							/>
+						</div>
+					</div>
+				))}
 		</>
 	) : null;
 }

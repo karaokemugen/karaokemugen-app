@@ -128,6 +128,7 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 		if (
 			oldConfig.Player.mpvVideoOutput !== newConfig.Player.mpvVideoOutput ||
 			oldConfig.Player.ExtraCommandLine !== newConfig.Player.ExtraCommandLine ||
+			oldConfig.Player.FastRendering !== newConfig.Player.FastRendering ||
 			oldConfig.Player.Monitor !== newConfig.Player.Monitor ||
 			oldConfig.Player.Screen !== newConfig.Player.Screen ||
 			oldConfig.Player.PIP.Size !== newConfig.Player.PIP.Size ||
