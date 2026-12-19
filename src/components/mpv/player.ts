@@ -5,6 +5,7 @@ import { resolve } from 'path';
 import randomstring from 'randomstring';
 import { from } from 'rxjs';
 import { concatMap, first, throttleTime } from 'rxjs/operators';
+import semver from 'semver';
 import { graphics } from 'systeminformation';
 
 import { getConfig, resolvedPath } from '../../lib/utils/config.js';
@@ -160,6 +161,16 @@ export class Player {
 		mpvArgs.push(
 			`--geometry=${targetResolution}${positionX > 0 ? `+${positionX}` : positionX}%${positionY > 0 ? `+${positionY}` : positionY}%`
 		);
+
+		if (conf.Player.FastRendering) {
+			// Available starting from 0.37
+			const mpvVersion = state.player?.version;
+			if (semver.valid(mpvVersion) && semver.gte(mpvVersion, '0.37.0')) {
+				mpvArgs.push('--profile=fast');
+			} else {
+				this.log.warn(`Fast rendering needs mpv 0.37 or newer, this is ${mpvVersion}`);
+			}
+		}
 
 		if (conf.Player.mpvVideoOutput) {
 			mpvArgs.push(`--vo=${conf.Player.mpvVideoOutput}`);

@@ -418,7 +418,9 @@
 			"LIVE_COMMENTS": "Live comments",
 			"LIVE_COMMENTS_TOOLTIP": "Your Twitch chat's messages will be shown on the player (Please configure your AutoMod properly).",
 			"BLUR_VIDEO_ON_WARNING_TAG": "Blur videos with warning tags",
-			"BLUR_VIDEO_ON_WARNING_TAG_TOOLTIP": "Apply blur filter to videos with a warning tag that are potentially unsafe. This could cause stutters on less powerful computers."
+			"BLUR_VIDEO_ON_WARNING_TAG_TOOLTIP": "Apply blur filter to videos with a warning tag that are potentially unsafe. This could cause stutters on less powerful computers.",
+			"FAST_RENDERING": "Use fast rendering",
+			"FAST_RENDERING_TOOLTIP": "Fast rendering can improve video frame drops and latency on lower-end hardware at the cost of slight worse scaling quality. This is noticeable for example when playing a 360p video on a 1080p display or the other way around, a 1080p video on a 360p display."
 		},
 		"KARAOKE": {
 			"LABEL": "Karaoke",

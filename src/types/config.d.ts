@@ -220,6 +220,7 @@ export interface Config {
 		ExtraCommandLine?: string;
 		Borders?: boolean;
 		HardwareDecoding?: MpvHardwareDecodingOptions;
+		FastRendering?: boolean;
 		KeyboardMediaShortcuts?: boolean;
 		Volume?: number;
 		AudioMute?: boolean;
