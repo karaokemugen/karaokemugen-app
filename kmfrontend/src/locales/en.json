@@ -1172,7 +1172,8 @@
 				"LIBAVCODEC_ENCODER": "The audio is encoded with the libavcodec (ffmpeg reference aac) encoder, which can create audible artifacts and is discouraged to utilize. Please use the libfdk_aac encoder for aac or another codec like opus, to get the best possible quality.",
 				"HAS_EMBEDDED_SUBTITLES": "Embedded subtitles in the media file are not recommended and will be removed automatically when saving. Please make sure the subtitle is correctly applied or uploaded in the 'Lyrics' section.",
 				"HAS_ATTACHMENTS": "The media file contains embedded attachments (likely fonts), which will be removed when saving.",
-				"H264_BASELINE_PROFILE": "The video is encoded with the older h264 Baseline profile, which can fail to play on some computers and is discouraged to utilize. Please re-encode it to libx264 with the High profile or any other supported format."
+				"H264_BASELINE_PROFILE": "The video is encoded with the older h264 Baseline profile, which can fail to play on some computers and is discouraged to utilize. Please re-encode it to libx264 with the High profile or any other supported format.",
+				"UNSUPPORTED_COVER_ART": "The cover image type is not supported for this media file type and the background image may not show up in the player. Use jpg for the best compatibility. Png is supported on a few formats."
 			}
 		},
 		"MEDIA_ENCODE": {

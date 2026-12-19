@@ -70,6 +70,7 @@ import CheckBoxTag from '../../components/karas/CheckBoxTag';
 import LanguagesList from '../../components/LanguagesList';
 import OpenLyricsFileButton from '../../components/OpenLyricsFileButton';
 import TaskProgress from '../../components/TaskProgressBar';
+import { getSupportedCoverTypes } from '../../../../../src/lib/utils/constants';
 
 const { Paragraph } = Typography;
 const { Panel } = Collapse;
@@ -438,7 +439,13 @@ function KaraForm(props: KaraFormProps) {
 					onlineAuthorization: localStorage.getItem('kmOnlineToken'),
 				}}
 				action="/api/importFile"
-				accept=".jpg,.jpeg,.png"
+				accept={getSupportedCoverTypes(mediaInfo.filename)?.join(',')}
+				beforeUpload={file => {
+					const supported = getSupportedCoverTypes(mediaInfo.filename)
+						.some(ext => file.name.toLowerCase().endsWith(ext));
+					if (!supported) message.error(i18next.t('KARA.AUDIO_COVER.EMBED_COVER_ERROR'));
+					return supported || Upload.LIST_IGNORE;
+				}}
 				multiple={false}
 				maxCount={1}
 				onChange={onAudioCoverUploadChange}
