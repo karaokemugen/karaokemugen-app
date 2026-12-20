@@ -1,7 +1,23 @@
 import { expect } from 'chai';
+import { randomUUID } from 'crypto';
+import { existsSync, readFileSync } from 'fs';
+import { resolve } from 'path';
 
+import { KaraFileV4 } from '../src/lib/types/kara.js';
 import { Repository } from '../src/lib/types/repo.js';
-import { commandBackend, getToken, socket } from './util/util.js';
+import { allKIDs, commandBackend, getToken, socket } from './util/util.js';
+
+const assLyrics = `[Script Info]
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,24,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,{\\k50}La {\\k50}la {\\k50}la
+`;
 
 describe('Repositories', () => {
 	const repoName = 'My Custom Songs';
@@ -104,6 +120,56 @@ describe('Repositories', () => {
 		);
 		expect(data.code).to.be.equal(404);
 		expect(data.message.code).to.be.equal('UNKNOWN_REPOSITORY');
+	});
+
+	it('Copy a song to another repository', async () => {
+		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+		const buffer = Buffer.from('test');
+		const media = await commandBackend(token, 'importFile', { extension: 'mp4', buffer });
+		const lyrics = await commandBackend(token, 'importFile', { extension: 'ass', buffer: Buffer.from(assLyrics) });
+		const song: KaraFileV4 = {
+			header: {
+				version: 4,
+				description: 'Karaoke Mugen Karaoke Data File',
+			},
+			medias: [
+				{
+					version: 'Default',
+					filename: media.filename,
+					loudnorm: '',
+					duration: 30,
+					filesize: buffer.length,
+					default: true,
+					lyrics: [{ filename: lyrics.filename, default: true, version: 'Default' }],
+				},
+			],
+			data: {
+				kid: randomUUID(),
+				repository: repoName,
+				titles: { eng: 'Test song to copy' },
+				titles_default_language: 'eng',
+				year: 2024,
+				tags: {
+					langs: [kara.langs[0].tid],
+					songtypes: [kara.songtypes[0].tid],
+				},
+				created_at: new Date().toISOString(),
+				modified_at: new Date().toISOString(),
+				ignoreHooks: false,
+			},
+			meta: {},
+		};
+		await commandBackend(token, 'createKara', { kara: song });
+		const created = await commandBackend(token, 'getKara', { kid: song.data.kid });
+		const data = await commandBackend(token, 'copyKaraToRepo', { kid: song.data.kid, repo: newRepo.Name });
+		expect(data.code).to.be.equal(200);
+		const repoPath = resolve(process.cwd(), 'app', newRepo.BaseDir);
+		const karaFile = JSON.parse(readFileSync(resolve(repoPath, 'karaokes', created.karafile), 'utf-8'));
+		expect(karaFile.data.kid).to.be.equal(song.data.kid);
+		expect(karaFile.data.repository).to.be.equal(newRepo.Name);
+		expect(existsSync(resolve(process.cwd(), 'app', newRepo.Path.Medias[0], created.mediafile))).to.be.true;
+		expect(existsSync(resolve(repoPath, 'lyrics', created.lyrics_infos[0].filename))).to.be.true;
+		await commandBackend(token, 'deleteKaras', { kids: [song.data.kid] });
 	});
 
 	it('Remove a repository', async () => {
