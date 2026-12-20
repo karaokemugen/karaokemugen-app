@@ -246,15 +246,8 @@ On first run, the app will make you create an admin user and decide on a few bas
 
 ### Headless install
 
-Our runtime is Electron and it needs a graphical server to work, but we can go around that. Once launched, Karaoke Mugen is reachable with a browser by going to `http://<your_ip>:1337`.
+Our runtime is Electron and usually needs a graphical server to work, but it can also be started headlessly with `yarn startHeadless` or by providing the `--cli` parameter. Once launched, Karaoke Mugen is reachable with a browser by going to `http://<your_ip>:1337`.
 
-To launch an Electron app without an attached X Server you'll need `Xvfb` installed
-
-```sh
-export DISPLAY=':99.0'
-Xvfb :99 -screen 0 1920x1080x24 > /dev/null 2>&1 &
-yarn startHeadless
-```
 
 ## API
 
