@@ -148,19 +148,39 @@ h5 > a {
 }
 
 .btn-select-group {
-	margin-left: 1em;
+	margin: 0 2em 0 1em;
 	display: grid;
-	grid-template-columns: 1fr 2fr;
+	grid-template-columns: auto minmax(7em, 1fr);
 	grid-column-gap: 0.5em;
+	
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: max-content;
 	.list-label {
 		&:first-child {
 			border-bottom: variables.$mugen-btn-border;
 		}
 		font-size: 1.2em;
 		padding-top: 0.2em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.selectWithIcon {
+		min-width: 0;
+		max-width: 16.5em;
+	}
+	.selectWithIcon-triggerInnards {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.selectWithIcon-trigger::after {
+		margin-left: 0.5em;
 	}
 
-	@media (max-width: variables.$mugen-breakpoint-xl) {
+	@media (max-width: variables.$mugen-breakpoint-larger) {
 		display: none;
 	}
 }

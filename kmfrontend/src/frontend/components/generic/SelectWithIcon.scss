@@ -14,7 +14,10 @@
 
 .selectWithIcon-trigger {
 	cursor: pointer;
-	display: inline-block;
+	// Keep caret aligned right
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
 	user-select: none;
 	padding: 0.25em 0.5em;
 	transition: background-color 300ms ease-out;
@@ -46,11 +49,13 @@
 	white-space: nowrap;
 	max-height: calc(var(--maxh, 0px) - 4rem);
 	max-width: calc(var(--maxw, 0px) - 20px);
-	overflow: auto;
+	overflow: hidden auto;
 }
 
 .selectWithIcon-menuItem {
 	padding: 0.5rem 0.5rem 0.5rem 1rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	&:hover,
 	&:focus {
 		background: variables.$mugen-select-focus;

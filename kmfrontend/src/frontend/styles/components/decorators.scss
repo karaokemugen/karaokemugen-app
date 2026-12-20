@@ -191,6 +191,12 @@
 		.header-group.controls {
 			flex: auto;
 			text-align: center;
+			// Keep player controls centered
+			@media (min-width: variables.$mugen-breakpoint-larger) {
+				flex: 0 0 calc(50% - 11em);
+				margin-left: auto;
+				text-align: left;
+			}
 			> .btn {
 				height: 100%;
 			}
