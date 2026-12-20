@@ -439,6 +439,19 @@ describe('Playlists', () => {
 		expect(data.content).to.have.lengthOf(0);
 	});
 
+	it('Add the same song twice at the same time, only one is added', async () => {
+		const data = { kids: [KIDToAdd], plaid: newPublicPlaylistID };
+		const adds = await Promise.allSettled([
+			commandBackend(token, 'addKaraToPlaylist', data),
+			commandBackend(token, 'addKaraToPlaylist', data),
+		]);
+		const refused = adds.filter(add => add.status === 'rejected');
+		expect(refused).to.have.lengthOf(1);
+		expect(refused[0].reason.message.code).to.be.equal('PLAYLIST_MODE_ADD_SONG_ERROR_ALREADY_ADDED');
+		const playlist = await commandBackend(token, 'getPlaylistContents', { plaid: newPublicPlaylistID });
+		expect(playlist.content).to.have.lengthOf(1);
+	});
+
 	it('Delete a playlist', async () => {
 		await commandBackend(token, 'deletePlaylist', { plaid: publicPlaylistID });
 	});
