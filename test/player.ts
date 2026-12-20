@@ -81,7 +81,188 @@ describe('Player', () => {
 		kids = data.content.map((k: DBKara) => k.kid).filter((kid: string) => played.includes(kid));
 		expect(kids).to.deep.equal([allKIDs[1], allKIDs[0]]);
 	});
+
+	it('Play a song from the library', async () => {
+		const playing = waitForPlayer(
+			status => status.playerStatus === 'play' && status.currentSong?.kid === allKIDs[2] && status.timeposition > 0
+		);
+		await commandBackend(token, 'playKara', { kid: allKIDs[2] });
+		await playing;
+		await commandBackend(token, 'sendPlayerCommand', { command: 'stopNow' });
+		const player = await commandBackend(token, 'getPlayerStatus');
+		expect(player.playerStatus).to.be.equal('stop');
+	});
+
+	const commandPLCIDs: number[] = [];
+
+	after(async () => {
+		await commandBackend(token, 'sendPlayerCommand', { command: 'stopNow' });
+		if (commandPLCIDs.length > 0) {
+			await commandBackend(token, 'deleteKaraFromPlaylist', { plc_ids: commandPLCIDs });
+		}
+	});
+
+	it('Play two songs for the player commands', async () => {
+		const playlists = await commandBackend(token, 'getPlaylists');
+		const current = playlists.find((pl: DBPL) => pl.flag_current === true);
+		for (const kid of [allKIDs[0], allKIDs[1]]) {
+			const data = await commandBackend(token, 'addKaraToPlaylist', { kids: [kid], plaid: current.plaid });
+			commandPLCIDs.push(data.plc.plcid);
+		}
+		await playerCommand(
+			token,
+			{ command: 'play' },
+			status => status.playerStatus === 'play' && status.currentSong?.kid === allKIDs[0] && status.timeposition > 0
+		);
+	});
+
+	it('Pause and resume a song', async () => {
+		await playerCommand(token, { command: 'pause' }, status => status.playerStatus === 'pause');
+		await playerCommand(token, { command: 'play' }, status => status.playerStatus === 'play');
+	});
+
+	it('Mute and unmute the player', async () => {
+		await playerCommand(token, { command: 'mute' }, status => status.mute === true);
+		await playerCommand(token, { command: 'unmute' }, status => status.mute === false);
+	});
+
+	it('Set the volume', async () => {
+		const player = await commandBackend(token, 'getPlayerStatus');
+		await playerCommand(token, { command: 'setVolume', options: 50 }, status => status.volume === 50);
+		await playerCommand(
+			token,
+			{ command: 'setVolume', options: player.volume },
+			status => status.volume === player.volume
+		);
+	});
+
+	it('Hide and show the lyrics', async () => {
+		await playerCommand(token, { command: 'hideSubs' }, status => status.showSubs === false);
+		await playerCommand(token, { command: 'showSubs' }, status => status.showSubs === true);
+	});
+
+	it('Blur and unblur the video', async () => {
+		await playerCommand(token, { command: 'blurVideo' }, status => status.blurVideo === true);
+		await playerCommand(token, { command: 'unblurVideo' }, status => status.blurVideo === false);
+	});
+
+	it('Set the speed and the pitch', async () => {
+		await playerCommand(token, { command: 'setSpeed', options: 150 }, status => status.speed === 150);
+		await playerCommand(
+			token,
+			{ command: 'setPitch', options: 2 },
+			status => status.pitch === 2 && status.speed === 100
+		);
+		await playerCommand(token, { command: 'setPitch', options: 0 }, status => status.pitch === 0);
+	});
+
+	it('Set and remove several modifiers at once', async () => {
+		await playerCommand(
+			token,
+			{ command: 'setModifiers', options: { Mute: true, NoLyrics: true, Blind: 'blur' } },
+			status => status.mute === true && status.showSubs === false && status.blurVideo === true
+		);
+		await playerCommand(
+			token,
+			{ command: 'setModifiers', options: { Mute: false, NoLyrics: false, Blind: '' } },
+			status => status.mute === false && status.showSubs === true && status.blurVideo === false
+		);
+	});
+
+	it('Set the audio delay', async () => {
+		let settings = await commandBackend(token, 'getSettings');
+		const delay = settings.config.Player.AudioDelay;
+		await commandBackend(token, 'sendPlayerCommand', { command: 'setAudioDelay', options: 100 });
+		settings = await commandBackend(token, 'getSettings');
+		expect(settings.config.Player.AudioDelay).to.be.equal(100);
+		await commandBackend(token, 'sendPlayerCommand', { command: 'setAudioDelay', options: delay });
+	});
+
+	it('Send player commands with invalid values Error 400', async () => {
+		for (const body of [
+			{ command: 'unknown' },
+			{ command: 'setVolume', options: 101 },
+			{ command: 'setSpeed', options: 24 },
+			{ command: 'setPitch', options: 7 },
+			{ command: 'setAudioDelay', options: 5001 },
+			{ command: 'setAudioDevice' },
+			{ command: 'seek', options: 'abc' },
+			{ command: 'goTo', options: 'abc' },
+		]) {
+			const data = await commandBackend(token, 'sendPlayerCommand', body, true);
+			expect(data.code, body.command).to.be.equal(400);
+		}
+	});
+
+	it('Toggle fullscreen', async () => {
+		const player = await commandBackend(token, 'getPlayerStatus');
+		await playerCommand(token, { command: 'toggleFullscreen' }, status => status.fullscreen === !player.fullscreen);
+		await playerCommand(token, { command: 'toggleFullscreen' }, status => status.fullscreen === player.fullscreen);
+	});
+
+	it('Toggle always on top', async () => {
+		const player = await commandBackend(token, 'getPlayerStatus');
+		await playerCommand(token, { command: 'toggleAlwaysOnTop' }, status => status.onTop === !player.onTop);
+		await playerCommand(token, { command: 'toggleAlwaysOnTop' }, status => status.onTop === player.onTop);
+	});
+
+	it('Toggle the window borders', async () => {
+		const player = await commandBackend(token, 'getPlayerStatus');
+		await playerCommand(token, { command: 'toggleBorders' }, status => status.border === !player.border);
+		await playerCommand(token, { command: 'toggleBorders' }, status => status.border === player.border);
+	});
+
+	it('Go to a position in a song', async () => {
+		await playerCommand(token, { command: 'goTo', options: 70 }, status => status.timeposition >= 70);
+	});
+
+	it('Skip to the next song', async () => {
+		await playerCommand(
+			token,
+			{ command: 'skip' },
+			status => status.currentSong?.kid === allKIDs[1] && status.timeposition > 0
+		);
+	});
+
+	it('Go back to the previous song', async () => {
+		await playerCommand(
+			token,
+			{ command: 'prev' },
+			status => status.currentSong?.kid === allKIDs[0] && status.timeposition > 0
+		);
+	});
+
+	it('Stop the player now', async () => {
+		await commandBackend(token, 'sendPlayerCommand', { command: 'stopNow' });
+		const player = await commandBackend(token, 'getPlayerStatus');
+		expect(player.playerStatus).to.be.equal('stop');
+		expect(player.stopping).to.be.false;
+	});
+
+	it('Stop the player after the current song', async () => {
+		await playerCommand(
+			token,
+			{ command: 'play' },
+			status => status.playerStatus === 'play' && status.timeposition > 0
+		);
+		await commandBackend(token, 'sendPlayerCommand', { command: 'stopAfter' });
+		const player = await commandBackend(token, 'getPlayerStatus');
+		expect(player.stopping).to.be.true;
+
+		await playerCommand(
+			token,
+			{ command: 'goTo', options: player.currentSong.duration - 2 },
+			status => status.playerStatus === 'stop'
+		);
+	});
 });
+
+// Send a player command and wait for the state to reflect the change
+async function playerCommand(token: string, body: any, check: (status: any) => boolean) {
+	const changed = waitForPlayer(check);
+	await commandBackend(token, 'sendPlayerCommand', body);
+	await changed;
+}
 
 // status events from the player only contain the changes and not the entire state, so we have to merge it until the check passes
 function waitForPlayer(check: (status: any) => boolean): Promise<void> {
