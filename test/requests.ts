@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 
+import { DBKara } from '../src/lib/types/database/kara.js';
 import { DBPLC } from '../src/lib/types/database/playlist.js';
 import { DBPL } from '../src/types/database/playlist.js';
 import { allKIDs, commandBackend, getToken, passwordAdmin, socket } from './util/util.js';
@@ -241,5 +242,27 @@ describe('Song requests', () => {
 		}
 		const playlists = await commandBackend(token, 'getPlaylists');
 		expect(playlists.map((pl: DBPL) => pl.plaid)).to.not.include(playlist.plaid);
+	});
+
+	it('Get most requested songs', async () => {
+		await commandBackend(adminToken, 'createPlaylist', {
+			name: 'requests_ranking_playlist',
+			flag_visible: true,
+			flag_public: true,
+			flag_current: false,
+		});
+		await commandBackend(token, 'addKaraToPublicPlaylist', { kids: [allKIDs[0]] });
+		const requested = [allKIDs[0], allKIDs[1]]; // Requests should be three times and two times
+		let data = await commandBackend(adminToken, 'getKaras', { order: 'requestedLocal', ignoreCollections: true });
+		let kids = data.content.map((k: DBKara) => k.kid);
+		expect(kids.filter((kid: string) => requested.includes(kid))).to.deep.equal(requested);
+		expect(kids).to.not.include(allKIDs[4]); // Requested only once. The most requested list starts from at least two requests
+		data = await commandBackend(adminToken, 'getKaras', {
+			order: 'requestedLocal',
+			direction: 'asc',
+			ignoreCollections: true,
+		});
+		kids = data.content.map((k: DBKara) => k.kid).filter((kid: string) => requested.includes(kid));
+		expect(kids).to.deep.equal([allKIDs[1], allKIDs[0]]);
 	});
 });

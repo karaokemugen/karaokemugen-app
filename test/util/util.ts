@@ -95,7 +95,7 @@ export function testKara(kara: any, details: TestDetails) {
 	expect(kara.karafile).to.be.a('string');
 	expect(kara.kid).to.be.a('string').and.match(uuidRegexp);
 	if (details.kara || details.plcDetail)
-		expect(kara.lastplayed_ago).to.satisfy((e: any) => typeof e === 'string' || e === null);
+		expect(kara.lastplayed_ago).to.satisfy((e: any) => typeof e === 'object' || e === null);
 	if (details.kara) expect(kara.lastrequested_at).to.satisfy((e: any) => typeof e === 'string' || e === null);
 	if (details.plc) expect(kara.played_at).to.satisfy((e: any) => typeof e === 'string' || e === null);
 	if (details.kara || details.plcDetail)

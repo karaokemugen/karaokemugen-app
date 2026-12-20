@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 
+import { DBKara } from '../src/lib/types/database/kara.js';
 import { uuidRegexp } from '../src/lib/utils/constants.js';
 import { DBPL } from '../src/types/database/playlist.js';
 import { allKIDs, commandBackend, getToken, socket } from './util/util.js';
@@ -55,4 +56,46 @@ describe('Player', () => {
 		expect(player.playerStatus).to.be.equal('stop');
 		await commandBackend(token, 'deleteKaraFromPlaylist', { plc_ids: [data.plc.plcid] });
 	});
+
+	it('Get recently played songs', async () => {
+		const playlists = await commandBackend(token, 'getPlaylists');
+		const current = playlists.find((pl: DBPL) => pl.flag_current === true);
+		for (const kid of [allKIDs[1], allKIDs[0]]) {
+			const added = await commandBackend(token, 'addKaraToPlaylist', { kids: [kid], plaid: current.plaid });
+			const playing = waitForPlayer(
+				status => status.playerStatus === 'play' && status.currentSong?.kid === kid && status.timeposition > 0
+			);
+			await commandBackend(token, 'sendPlayerCommand', { command: 'play' });
+			await playing; // A song counts as played when it reaches the end
+			const kara = await commandBackend(token, 'getKara', { kid });
+			const stopped = waitForPlayer(status => status.playerStatus === 'stop');
+			await commandBackend(token, 'sendPlayerCommand', { command: 'goTo', options: kara.duration - 2 });
+			await stopped;
+			await commandBackend(token, 'deleteKaraFromPlaylist', { plc_ids: [added.plc.plcid] });
+		}
+		const played = [allKIDs[0], allKIDs[1]]; // Last played first
+		let data = await commandBackend(token, 'getKaras', { order: 'history', ignoreCollections: true });
+		let kids = data.content.map((k: DBKara) => k.kid).filter((kid: string) => played.includes(kid));
+		expect(kids).to.deep.equal(played);
+		data = await commandBackend(token, 'getKaras', { order: 'history', direction: 'asc', ignoreCollections: true });
+		kids = data.content.map((k: DBKara) => k.kid).filter((kid: string) => played.includes(kid));
+		expect(kids).to.deep.equal([allKIDs[1], allKIDs[0]]);
+	});
 });
+
+// status events from the player only contain the changes and not the entire state, so we have to merge it until the check passes
+function waitForPlayer(check: (status: any) => boolean): Promise<void> {
+	const status: any = {};
+	return new Promise(resolve => {
+		const listener = (part: any) => {
+			// A new song starts from the beginning, forget the position of the previous one
+			if (part.currentSong) delete status.timeposition;
+			Object.assign(status, part);
+			if (check(status)) {
+				socket.off('playerStatus', listener);
+				resolve();
+			}
+		};
+		socket.on('playerStatus', listener);
+	});
+}
