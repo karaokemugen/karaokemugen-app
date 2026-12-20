@@ -15,7 +15,8 @@ const testSongs = [
 	'ffa73e6b-48ed-4c61-b30d-5a495a339ea0',
 ];
 
-export const socket = io('http://localhost:1337');
+export const baseURL = 'http://localhost:1337';
+export const socket = io(baseURL);
 export const usernameAdmin = 'adminTest';
 export const passwordAdmin = 'ceciestuntest';
 export const allLangs = langs.codes('2B');
