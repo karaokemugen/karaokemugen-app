@@ -1,10 +1,13 @@
 import { expect } from 'chai';
+import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
+import { DBKara } from '../src/lib/types/database/kara.js';
 import { DBTag } from '../src/lib/types/database/tag.js';
+import { KaraFileV4 } from '../src/lib/types/kara.js';
 import { TagFile } from '../src/lib/types/tag.js';
-import { allLangs, commandBackend, getToken, testTag } from './util/util.js';
+import { allKIDs, allLangs, commandBackend, getToken, testTag } from './util/util.js';
 
 describe('Tags', () => {
 	let token: string;
@@ -125,7 +128,102 @@ describe('Tags', () => {
 		const data = await commandBackend(token, 'deleteTag', { tids: [tagToDelete.tid] });
 		expect(data.code).to.be.equal(200);
 	});
+
+	it('Delete a tag used by a song', async () => {
+		const tag = await commandBackend(token, 'addTag', {
+			name: 'My deleted singer',
+			i18n: { eng: 'My deleted singer' },
+			repository: 'My Custom Songs',
+			types: [2],
+		});
+		const tid = tag.message.data.tid;
+		const kid = await createSong(token, 'Song with a deleted singer', { singers: [tid] });
+		let kara = await commandBackend(token, 'getKara', { kid });
+		expect(readKaraFile(kara).data.tags.singers).to.include(tid);
+		const data = await commandBackend(token, 'deleteTag', { tids: [tid] });
+		expect(data.code).to.be.equal(200);
+		kara = await commandBackend(token, 'getKara', { kid });
+		expect(kara.singers).to.have.lengthOf(0);
+		expect(readKaraFile(kara).data.tags.singers || []).to.not.include(tid);
+		await commandBackend(token, 'deleteKaras', { kids: [kid] });
+	});
+
+	it('Merge two tags used by songs', async () => {
+		const tids: string[] = [];
+		for (const name of ['My merged singer', 'My other merged singer']) {
+			const tag = await commandBackend(token, 'addTag', {
+				name,
+				i18n: { eng: name },
+				repository: 'My Custom Songs',
+				types: [2],
+			});
+			tids.push(tag.message.data.tid);
+		}
+		const kids = [
+			await createSong(token, 'Song with a merged singer', { singers: [tids[0]] }),
+			await createSong(token, 'Song with another merged singer', { singers: [tids[1]] }),
+		];
+		const data = await commandBackend(token, 'mergeTags', { tid1: tids[0], tid2: tids[1] });
+		expect(data.code).to.be.equal(200);
+		for (const kid of kids) {
+			const kara = await commandBackend(token, 'getKara', { kid });
+			expect(kara.singers.map((t: DBTag) => t.tid)).to.deep.equal([tids[0]]);
+			expect(readKaraFile(kara).data.tags.singers).to.deep.equal([tids[0]]);
+		}
+		const merged = await commandBackend(token, 'getTag', { tid: tids[1] }, true);
+		expect(merged.code).to.be.equal(404);
+		expect(merged.message.code).to.be.equal('UNKNOWN_TAG');
+
+		await commandBackend(token, 'deleteKaras', { kids });
+		await commandBackend(token, 'deleteTag', { tids: [tids[0]] });
+	});
 });
+
+async function createSong(token: string, title: string, tags: Record<string, string[]>): Promise<string> {
+	const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
+	const buffer = Buffer.from('test');
+	const upload = await commandBackend(token, 'importFile', { extension: 'mp4', buffer });
+	const newKara: KaraFileV4 = {
+		header: {
+			version: 4,
+			description: 'Karaoke Mugen Karaoke Data File',
+		},
+		medias: [
+			{
+				version: 'Default',
+				filename: upload.filename,
+				loudnorm: '',
+				duration: 30,
+				filesize: buffer.length,
+				default: true,
+				lyrics: [],
+			},
+		],
+		data: {
+			kid: randomUUID(),
+			repository: 'My Custom Songs',
+			titles: { eng: title },
+			titles_default_language: 'eng',
+			year: 2024,
+			tags: {
+				langs: [kara.langs[0].tid],
+				songtypes: [kara.songtypes[0].tid],
+				...tags,
+			},
+			created_at: new Date().toISOString(),
+			modified_at: new Date().toISOString(),
+			ignoreHooks: false,
+		},
+		meta: {},
+	};
+	await commandBackend(token, 'createKara', { kara: newKara });
+	return newKara.data.kid;
+}
+
+function readKaraFile(kara: DBKara): KaraFileV4 {
+	const karaPath = resolve(process.cwd(), 'app/repos', kara.repository, 'json/karaokes/', kara.karafile);
+	return JSON.parse(readFileSync(karaPath, 'utf-8'));
+}
 
 function testTagFile(tag: TagFile, tagData: DBTag) {
 	// Not testing the entierety of the file again tagData because I'm a bit lazy.
