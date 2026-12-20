@@ -56,6 +56,7 @@ import { ErrorKM } from '../lib/utils/error.js';
 import { fileExists, resolveFileInDirs, sanitizeFile } from '../lib/utils/files.js';
 import logger, { profile } from '../lib/utils/logger.js';
 import { generateM3uFileFromPlaylist } from '../lib/utils/m3u.js';
+import { Mutex } from '../lib/utils/mutex.js';
 import Task from '../lib/utils/taskManager.js';
 import { check } from '../lib/utils/validators.js';
 import { emitWS } from '../lib/utils/ws.js';
@@ -719,6 +720,8 @@ function getPLCByKIDUser(kid: string, username: string, plaid: string) {
 	return selectPLCByKIDAndUser(kid, username, plaid);
 }
 
+const addKaraMutex = new Mutex();
+
 /** Add song to playlist
  * This is one of the most cursed functions in Karaoke Mugen.
  * Please be calm when reading it.
@@ -772,92 +775,96 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			service,
 		});
 
-		if (user.type > 0 && !params.ignoreQuota) {
-			// If user is not admin
-			// Check if karaoke is in blacklist
-			const [blacklist, whitelist] = await Promise.all([
-				getPlaylistContentsMini(getState().blacklistPlaid),
-				getPlaylistContentsMini(getState().whitelistPlaid),
-			]);
-			if (blacklist.find(k => k.kid === karas[0].kid) && !whitelist.find(k => k.kid === karas[0].kid)) {
-				throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_BLACKLISTED', 451, false);
-			}
-			// Check user quota first
-			if (!(await isUserAllowedToAddKara(params.plaid, user, karas[0].duration))) {
-				throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_QUOTA_REACHED', 429, false);
-			}
-		}
-		// Everything's daijokay, user is allowed to add a song.
-		const date_add = new Date();
-		let karaList: PLCInsert[] = karas.map(k => {
-			return {
-				kid: k.kid,
-				username: requester,
-				nickname: user.nickname,
-				plaid: params.plaid,
-				added_at: date_add,
-				criterias: params.criterias?.find(c => c.kid === k.kid)?.criterias,
-			};
-		});
-
-		profile('addKaraToPL-determinePos');
-		profile('addKaraToPL-determinePos-queries');
-		const [playlistMaxPos] = await Promise.all([selectMaxPosInPlaylist(params.plaid)]);
-		profile('addKaraToPL-determinePos-queries');
-		const plContents = await selectPlaylistContentsMicro(params.plaid);
-
-		profile('addKaraToPL-determinePos');
-		const playingObject = getPlayingPos(plContents);
-		const playingPos = playingObject?.plc_id_pos || 0;
-
-		profile('addKaraToPL-checkDuplicates');
-		const duplicateCheckList =
-			user.type === 0
-				? // Admin can add a song multiple times in the current or any other playlist, even by the same user
-					conf.Playlist.AllowDuplicates
-					? []
-					: // Option to allow is not set : removing duplicates from songs to add
-						plContents
-				: // Not an admin adding these songs.
-					conf.Playlist.AllowPublicDuplicates === 'allowed'
-					? // A user isn't allowed to add the same song twice
-						// But several users can add the same song twice
-						// So we remove all songs they haven't added already from the list that's going to be compared later.
-						plContents.filter(plc => plc.username === requester)
-					: plContents;
-		karaList = karaList.filter(k => !duplicateCheckList.map(plc => plc.kid).includes(k.kid));
-		profile('addKaraToPL-checkDuplicates');
-		if (karaList.length === 0) {
-			throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_ALREADY_ADDED', 409, false);
-		}
-		// Find out position of currently playing karaoke
-		// If no flag_playing is found, we'll add songs at the end of playlist.
-		// -1 means the admin right-clicked and the song is to be added after the current playing song
-		if (params.pos === -1) params.pos = playingPos + 1;
-		if (params.pos > 0 && params.pos <= playlistMaxPos) {
-			await shiftPosInPlaylist(params.plaid, params.pos, params.kids.length);
-		} else {
-			params.pos = playlistMaxPos + 1;
-		}
-		for (const i in karaList) {
-			if ({}.hasOwnProperty.call(karaList, i)) {
-				karaList[i].pos = params.pos + +i;
-				// Test if we're adding a invisible/masked karaoke or not
-				karaList[i].flag_visible = true;
-				if (
-					(!conf.Playlist.MysterySongs.AddedSongVisibilityAdmin && user.type === 0) ||
-					(!conf.Playlist.MysterySongs.AddedSongVisibilityPublic && user.type > 0) ||
-					params.visible === false
-				) {
-					karaList[i].flag_visible = false;
+		// Serialice over mutex since two adds at the same time would both pass the quota and duplicate checks
+		const { karaList, plContents, PLCsInserted } = await addKaraMutex.run(async () => {
+			if (user.type > 0 && !params.ignoreQuota) {
+				// If user is not admin
+				// Check if karaoke is in blacklist
+				const [blacklist, whitelist] = await Promise.all([
+					getPlaylistContentsMini(getState().blacklistPlaid),
+					getPlaylistContentsMini(getState().whitelistPlaid),
+				]);
+				if (blacklist.find(k => k.kid === karas[0].kid) && !whitelist.find(k => k.kid === karas[0].kid)) {
+					throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_BLACKLISTED', 451, false);
+				}
+				// Check user quota first
+				if (!(await isUserAllowedToAddKara(params.plaid, user, karas[0].duration))) {
+					throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_QUOTA_REACHED', 429, false);
 				}
 			}
-		}
+			// Everything's daijokay, user is allowed to add a song.
+			const date_add = new Date();
+			let karaList: PLCInsert[] = karas.map(k => {
+				return {
+					kid: k.kid,
+					username: requester,
+					nickname: user.nickname,
+					plaid: params.plaid,
+					added_at: date_add,
+					criterias: params.criterias?.find(c => c.kid === k.kid)?.criterias,
+				};
+			});
 
-		// Adding song to playlist at long last!
-		profile('addKaraToPL-insert');
-		const PLCsInserted = await insertKaraIntoPlaylist(karaList);
-		profile('addKaraToPL-insert');
+			profile('addKaraToPL-determinePos');
+			profile('addKaraToPL-determinePos-queries');
+			const [playlistMaxPos] = await Promise.all([selectMaxPosInPlaylist(params.plaid)]);
+			profile('addKaraToPL-determinePos-queries');
+			const plContents = await selectPlaylistContentsMicro(params.plaid);
+
+			profile('addKaraToPL-determinePos');
+			const playingObject = getPlayingPos(plContents);
+			const playingPos = playingObject?.plc_id_pos || 0;
+
+			profile('addKaraToPL-checkDuplicates');
+			const duplicateCheckList =
+				user.type === 0
+					? // Admin can add a song multiple times in the current or any other playlist, even by the same user
+						conf.Playlist.AllowDuplicates
+						? []
+						: // Option to allow is not set : removing duplicates from songs to add
+							plContents
+					: // Not an admin adding these songs.
+						conf.Playlist.AllowPublicDuplicates === 'allowed'
+						? // A user isn't allowed to add the same song twice
+							// But several users can add the same song twice
+							// So we remove all songs they haven't added already from the list that's going to be compared later.
+							plContents.filter(plc => plc.username === requester)
+						: plContents;
+			karaList = karaList.filter(k => !duplicateCheckList.map(plc => plc.kid).includes(k.kid));
+			profile('addKaraToPL-checkDuplicates');
+			if (karaList.length === 0) {
+				throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_ALREADY_ADDED', 409, false);
+			}
+			// Find out position of currently playing karaoke
+			// If no flag_playing is found, we'll add songs at the end of playlist.
+			// -1 means the admin right-clicked and the song is to be added after the current playing song
+			if (params.pos === -1) params.pos = playingPos + 1;
+			if (params.pos > 0 && params.pos <= playlistMaxPos) {
+				await shiftPosInPlaylist(params.plaid, params.pos, params.kids.length);
+			} else {
+				params.pos = playlistMaxPos + 1;
+			}
+			for (const i in karaList) {
+				if ({}.hasOwnProperty.call(karaList, i)) {
+					karaList[i].pos = params.pos + +i;
+					// Test if we're adding a invisible/masked karaoke or not
+					karaList[i].flag_visible = true;
+					if (
+						(!conf.Playlist.MysterySongs.AddedSongVisibilityAdmin && user.type === 0) ||
+						(!conf.Playlist.MysterySongs.AddedSongVisibilityPublic && user.type > 0) ||
+						params.visible === false
+					) {
+						karaList[i].flag_visible = false;
+					}
+				}
+			}
+
+			// Adding song to playlist at long last!
+			profile('addKaraToPL-insert');
+			const PLCsInserted = await insertKaraIntoPlaylist(karaList);
+			profile('addKaraToPL-insert');
+			return { karaList, plContents, PLCsInserted };
+		});
 		// Song requests by admins are ignored and not added to requests stats
 		if (user.type > 0) {
 			insertKaraToRequests(
