@@ -967,7 +967,8 @@ WHERE pc.fk_login = $2
 export const sqlupdateFreeOrphanedSongs = `
 UPDATE playlist_content SET
 	flag_free = TRUE
-WHERE created_at <= $1;
+WHERE created_at <= $1
+	AND flag_free IS NOT TRUE;
 `;
 
 export const sqlgetSongCountPerUser = `
