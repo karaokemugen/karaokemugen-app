@@ -9,7 +9,6 @@ const intermissionsDuration = `
 `;
 
 const sqlSnippet = {
-	CTEKaraDuration: `kara_duration AS (SELECT pk_kid, duration FROM all_karas)`,
 	CTEPlayingPos: `playing_pos AS (
 	SELECT pos FROM playlist_content
 	   INNER JOIN playlist ON playlist.pk_plaid = playlist_content.fk_plaid
@@ -18,13 +17,17 @@ const sqlSnippet = {
    )
 	`,
 
-	playing_at: `NOW() + ((SELECT
-		SUM(kd.duration)
-	FROM kara_duration kd
-	INNER JOIN playlist_content AS plc ON plc.fk_kid = kd.pk_kid
+	CTETimeBefore: `time_before AS (
+	SELECT plc.pk_plcid,
+		SUM(kd.duration) OVER (ORDER BY plc.pos RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS duration
+	FROM playlist_content AS plc
+	INNER JOIN all_karas AS kd ON kd.pk_kid = plc.fk_kid
 	WHERE plc.fk_plaid = :plaid
-		AND plc.pos >= COALESCE(ppos.pos, 0) AND plc.pos < pc.pos
-	)::integer
+		AND plc.pos >= COALESCE((SELECT pos FROM playing_pos), 0)
+	)
+	`,
+
+	playing_at: `NOW() + (tb.duration::integer
 		${intermissionsDuration}
 	) * interval '1 second' AS playing_at
 	`,
@@ -263,8 +266,8 @@ export const sqlgetPlaylistContents = (
 	filterByUser?: string
 ) => `
 WITH blank AS (SELECT TRUE),
-${sqlSnippet.CTEKaraDuration},
-${sqlSnippet.CTEPlayingPos}
+${sqlSnippet.CTEPlayingPos},
+${sqlSnippet.CTETimeBefore}
 SELECT
   ak.tags AS tags,
   ${sqlSnippet.playing_at},
@@ -326,7 +329,7 @@ SELECT
 FROM all_karas AS ak
 INNER JOIN playlist_content AS pc ON pc.fk_kid = ak.pk_kid
 LEFT OUTER JOIN playing_pos AS ppos ON 1 = 1
-INNER JOIN kara_duration AS kd ON kd.pk_kid = pc.fk_kid
+LEFT OUTER JOIN time_before AS tb ON tb.pk_plcid = pc.pk_plcid
 LEFT OUTER JOIN kara k ON k.pk_kid = ak.pk_kid
 LEFT OUTER JOIN users AS u ON u.pk_login = pc.fk_login
 LEFT OUTER JOIN playlist_content AS bl ON ak.pk_kid = bl.fk_kid AND bl.fk_plaid = :blacklist_plaid
@@ -372,6 +375,7 @@ GROUP BY
 	u.type,
 	ak.repository,
 	ppos.pos,
+	tb.duration,
 	pc.criterias
 ORDER BY ${orderClause}
 ${limitClause}
