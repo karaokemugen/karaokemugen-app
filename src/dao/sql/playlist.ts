@@ -165,31 +165,30 @@ last_pos AS (
 	FROM playlist_content
    WHERE playlist_content.fk_plaid = :plaid
 ),
-kara_duration AS (SELECT pk_kid, duration FROM all_karas)
+kara_duration AS (
+	SELECT playlist_content.pos, all_karas.duration
+	FROM playlist_content
+	INNER JOIN all_karas ON all_karas.pk_kid = playlist_content.fk_kid
+	WHERE playlist_content.fk_plaid = :plaid
+)
 UPDATE playlist SET time_left = (
 	SELECT COALESCE(SUM(kd.duration)
 		${intermissionsDuration}
 	,0)
-		FROM playlist_content
-		INNER JOIN kara_duration kd ON kd.pk_kid = playlist_content.fk_kid
-		WHERE playlist_content.fk_plaid = :plaid
-		AND playlist_content.pos >= COALESCE(ppos.pos,0)
+		FROM kara_duration kd
+		WHERE kd.pos >= COALESCE(ppos.pos,0)
 	),
 	time_played = (
 		SELECT COALESCE(SUM(kd.duration),0) AS duration
-		FROM playlist_content
-		INNER JOIN kara_duration kd ON kd.pk_kid = playlist_content.fk_kid
-		WHERE playlist_content.fk_plaid = :plaid
-		AND playlist_content.pos < COALESCE(ppos.pos,0)
+		FROM kara_duration kd
+		WHERE kd.pos < COALESCE(ppos.pos,0)
 	),
 	duration = (
 		SELECT COALESCE(SUM(kd.duration)
 			${intermissionsDuration}
 		,0) AS duration
-			FROM playlist_content
-		    INNER JOIN kara_duration kd ON kd.pk_kid = playlist_content.fk_kid
-			WHERE playlist_content.fk_plaid = :plaid
-				AND playlist_content.pos >= 0
+			FROM kara_duration kd
+			WHERE kd.pos >= 0
 	),
 	songs_played = (
 		SELECT COUNT(playlist_content.pk_plcid)
