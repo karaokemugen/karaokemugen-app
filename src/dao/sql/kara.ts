@@ -44,7 +44,6 @@ export const sqlgetAllKaras = (
 WITH ${withCTE.join(', \n')}
 SELECT
   ak.tags AS tags,
-  ak.pk_kid AS kid,
   ak.titles AS titles,
   ak.titles_aliases AS titles_aliases,
   ak.titles_default_language AS titles_default_language,
@@ -55,14 +54,29 @@ SELECT
   ak.karafile AS karafile,
   ak.duration AS duration,
   ak.loudnorm AS loudnorm,
-  ak.created_at AS created_at,
   ak.modified_at AS modified_at,
-  ak.mediasize AS mediasize,
   ak.download_status AS download_status,
   ak.comment AS comment,
   ak.ignore_hooks AS ignore_hooks,
   ak.from_display_type AS from_display_type,
   ak.songname,
+  ak.repository as repository,
+  ak.tid AS tid,
+  (list.song).*,
+  array_remove((SELECT array_agg(DISTINCT fk_kid_child) FROM kara_relation
+  WHERE fk_kid_parent = ANY ((list.song).parents)), ak.pk_kid) AS siblings,
+  (SELECT COUNT(up.fk_plcid)::integer
+  FROM upvote up
+  LEFT JOIN playlist_content pc_pub ON pc_pub.fk_plaid = :publicPlaylist_id AND up.fk_plcid = pc_pub.pk_plcid
+  WHERE ak.pk_kid = pc_pub.fk_kid
+  ) AS upvotes
+FROM (
+SELECT song, ROW_NUMBER() OVER () AS pos
+FROM (
+SELECT
+  ak.pk_kid AS kid,
+  ak.created_at AS created_at,
+  ak.mediasize AS mediasize,
   COUNT(p.*)::integer AS played,
   ${selectRequested}
   (CASE WHEN :dejavu_time < MAX(p.played_at)
@@ -75,21 +89,12 @@ SELECT
 		THEN FALSE
 		ELSE TRUE
   END) as flag_favorites,
-  ak.repository as repository,
-  ak.tid AS tid,
   array_remove(array_agg(DISTINCT pc.pk_plcid), null) AS public_plc_id,
   (CASE WHEN COUNT(up.*) > 0 THEN TRUE ELSE FALSE END) as flag_upvoted,
   array_remove(array_agg(DISTINCT pc_self.pk_plcid), null) AS my_public_plc_id,
   count(ak.pk_kid) OVER()::integer AS count,
   array_remove(array_agg(DISTINCT krc.fk_kid_parent), null) AS parents,
-  array_remove(array_agg(DISTINCT krp.fk_kid_child), null) AS children,
-  array_remove((SELECT array_agg(DISTINCT fk_kid_child) FROM kara_relation
-  WHERE fk_kid_parent = ANY (array_remove(array_agg(DISTINCT krc.fk_kid_parent), null))), ak.pk_kid) AS siblings,
-  (SELECT COUNT(up.fk_plcid)::integer
-  FROM upvote up
-  LEFT JOIN playlist_content pc_pub ON pc_pub.fk_plaid = :publicPlaylist_id AND up.fk_plcid = pc_pub.pk_plcid
-  WHERE ak.pk_kid = pc_pub.fk_kid
-  ) AS upvotes
+  array_remove(array_agg(DISTINCT krp.fk_kid_child), null) AS children
 FROM all_karas AS ak
 LEFT OUTER JOIN kara k ON k.pk_kid = ak.pk_kid
 LEFT OUTER JOIN kara_relation krp ON krp.fk_kid_parent = ak.pk_kid ${
@@ -115,32 +120,17 @@ ${whereClauses.length > 0
 GROUP BY ${groupClauses.length > 0 ? `${groupClauses.join(',\n')},` : ''}
 	ak.pk_kid,
 	pc.fk_kid,
-	ak.titles,
-	ak.titles_aliases,
-	ak.titles_default_language,
-	ak.comment,
-	ak.songorder,
-	ak.lyrics_infos,
-	ak.year,
-	ak.tags,
-	ak.mediafile,
-	ak.karafile,
-	ak.duration,
-	ak.loudnorm,
 	ak.created_at,
-	ak.modified_at,
 	ak.mediasize,
-	ak.repository,
-	ak.songname,
-	f.fk_kid,
-	ak.tid,
-	ak.download_status,
-	ak.ignore_hooks,
-	ak.from_display_type
+	f.fk_kid
 ${havingClause}
 ORDER BY ${orderClauses.join(',\n')}, ak.pk_kid -- order by kid at last to stabilize result order in case of a tie
 ${limitClause}
 ${offsetClause}
+) AS song
+) AS list
+INNER JOIN all_karas AS ak ON ak.pk_kid = (list.song).kid
+ORDER BY list.pos
 `;
 
 export const sqlgetAllKarasMicro = (
