@@ -193,7 +193,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 			${params.blacklist ? ' AND fk_kid_parent NOT IN (SELECT * FROM blacklist) ' : ''}
 			${
 				collectionsParentClauses.length > 0
-					? ` AND ((${collectionsParentClauses.join(' OR ')}) OR jsonb_array_length(jsonb_path_query_array(ak2.tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					? ` AND ((${collectionsParentClauses.join(' OR ')}) OR (ak2.tags IS NOT NULL AND strpos(array_to_string(ak2.tid, ',') || ',', '~16,') = 0))`
 					: ''
 			}
 		)`);
@@ -228,7 +228,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 				.map(clause => `(${clause})`)
 				.join(
 					' OR '
-				)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)
+				)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))
 				`;
 			whereClauses.push(collectionsSql);
 		}
