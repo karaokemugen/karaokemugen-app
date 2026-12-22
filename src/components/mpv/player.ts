@@ -92,6 +92,8 @@ export class Player {
 			// '--input-default-bindings=no', // This disables mpv's own bindings completely
 			`--config-dir=${resolve(resolvedPath('Temp'), 'mpv')}`,
 			`--sub-fonts-dir=${resolvedPath('Fonts')}`,
+			`--osd-fonts-dir=${resolve(state.resourcePath, 'assets/fonts/Inter')}`,
+			'--osd-font=Inter',
 			`--sub-visibility=${playerState.showSubs ? 'yes' : 'no'}`,
 			isMpvGreaterThan39() ? '--sub-ass-use-video-data=none' : '--sub-ass-vsfilter-aspect-compat=no',
 			'--loop-file=no',
@@ -105,7 +107,8 @@ export class Player {
 			'--osc=no'
 		];
 
-		if (process.platform === 'linux') {
+
+		if (!mpvArgs.some(param => param?.startsWith("--osd-font")) && process.platform === 'linux') {
 			// libass picks fontconfig's first "sans-serif" font without checking the language, so a font with the wrong charset could be taken (happens on Fedora 45)
 			// fc-match finds the correct default one on Linux. Windows and macOS are not affected by this issue
 			const font = (await execa('fc-match', ['-f', '%{family[0]}', 'sans-serif'], { reject: false })).stdout?.trim();
