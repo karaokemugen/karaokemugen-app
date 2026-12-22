@@ -2216,7 +2216,8 @@
 			"DEBUG": "Débogage"
 		},
 		"SHOW_DETAILS": "Afficher détails",
-		"SELECT_LOG": "Sélectionnez le journal dans le gestionnaire de fichiers"
+		"SELECT_LOG": "Sélectionnez le journal dans le gestionnaire de fichiers",
+		"SEND": "Envoyer"
 	},
 	"CHIBI": {
 		"FOCUS": "Revenir à Karaoke Mugen",
