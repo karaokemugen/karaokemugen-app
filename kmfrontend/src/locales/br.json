@@ -23,7 +23,7 @@
 		"DURATION": "Padelezh"
 	},
 	"UNKNOWN": "Dianav",
-	"SUBMIT": "Saveteiñ",
+	"SUBMIT": "Enrollañ",
 	"SHOW-HIDE": "Diskouez / Kuzhat",
 	"LOGIN_MANDATORY": "Rekis eo an anv implijer",
 	"PASSWORD_MANDATORY": "Rekis eo ar ger-tremen",
@@ -138,7 +138,8 @@
 		"KARA_DELETED": "Kanaouenn dilamet",
 		"KARA_EDITED": "Kanaouenn embannet",
 		"KARA_CREATED": "Kanaouenn krouet",
-		"MESSAGE_SENT": "Kemennadenn kaset"
+		"MESSAGE_SENT": "Kemennadenn kaset",
+		"TAGS_MERGED": "Tikedennoù kendeuzet gant berzh"
 	},
 	"PASSWORDCONF": "Kadarnadur ar ger-tremen",
 	"NEW_PASSWORD": "Ger-tremen nevez",
@@ -198,7 +199,8 @@
 		"QUIZ": {
 			"POINTS": "Poentoù : {{count}}"
 		},
-		"MY_INCOMING_SONGS": "Ma c'hanaouennoù da zont"
+		"MY_INCOMING_SONGS": "Ma c'hanaouennoù da zont",
+		"REQUESTED_KARAOKES": "Kanaouennoù muiañ goulennet"
 	},
 	"ADMIN_MESSAGE": {
 		"CL_SCREEN": "Diskouez war skramm al lenner",
@@ -350,7 +352,7 @@
 			"TITLE": "Diwall !"
 		},
 		"CREATE_TAG": {
-			"OPEN": "Krouiñ ur tikedenn"
+			"OPEN": "Krouiñ un dikedenn"
 		},
 		"CHANGE_STATUS_INBOX": {
 			"REASON": "Abeg",
@@ -364,7 +366,8 @@
 		"TITLE": "Titl",
 		"EXPORT": "Ezporzhiañ",
 		"SESSION_EXPORTED_BUTTON": "Ezporzhiañ ar roadennoù evel CSV",
-		"NAME": "Anv"
+		"NAME": "Anv",
+		"PRIVATE": "Prevez ?"
 	},
 	"TOOLTIP_CLOSEPARENT": "Serriñ",
 	"CHIBI": {
@@ -372,7 +375,7 @@
 	},
 	"CONFIG": {
 		"VALUE": "Talvoud",
-		"SAVE": "Saveteiñ",
+		"SAVE": "Enrollañ",
 		"SELECT": "Dibab",
 		"CHOOSE_FILE": "Dibabit ur restr",
 		"ADD_FILE": "Ouzhpennañ ur restr",
@@ -405,7 +408,7 @@
 			"SELECT": "Dibabit",
 			"ADD_TAG": "Ouzhpennañ tikedenn",
 			"REMOVE_TAG": "Dilemel tikedenn",
-			"SELECT_TAG": "Dibabit ur tikedenn :",
+			"SELECT_TAG": "Dibabit un dikedenn :",
 			"SELECT_TAG_TYPE": "Dibabit seurt tikedenn :",
 			"COPY_SONGS_TO_REPOSITORY": "Eilañ ar c'hanaouennoù er c'havlec'hiad",
 			"SELECT_REPOSITORY": "Diuzañ ur c'havlec'hiad :"
@@ -454,21 +457,32 @@
 		"REPOSITORY": "Kavlec'hiad",
 		"NAME": "Anv",
 		"FILE": "Restr",
-		"MEDIAS": "Mediaoù"
+		"MEDIAS": "Mediaoù",
+		"TAGS": "Tikedennoù"
 	},
 	"TAGS": {
 		"REPOSITORY": "Kavlec'hiad",
 		"COPY_TAG": "Eilañ an tag war-du ur c'havlec'hiad all",
-		"ADD_DESCRIPTION": "Ouzhpennañ ur deskrivadur",
+		"ADD_DESCRIPTION": "Ouzhpennañ un deskrivadur",
 		"I18N": "Anvioù dre yezh",
 		"I18N_NAME": "Anv er yezh-se",
 		"I18N_SELECT": "Ouzhpennañ ur yezh",
 		"SHORT_NAME": "Anv berr",
-		"I18N_ERROR": "Kasit ur troidigezh",
+		"I18N_ERROR": "Kasit un droidigezh",
 		"I18N_DELETE": "Dilemel an anv",
 		"NAME_REQUIRED": "Skrivit un anv",
 		"DESCRIPTION": "Deskrivadur",
-		"KARAOKES_WITH_TAGS": "Kanaouennoù gant an tikedenn-mañ"
+		"KARAOKES_WITH_TAGS": "Kanaouennoù gant an dikedenn-mañ",
+		"TYPES": "Seurtoù tikedenn",
+		"TYPES_REQUIRED": "Skrivit ur seurt",
+		"ALIASES": "Aliasoù",
+		"MERGE_WITH": "Kendeuziñ gant",
+		"MERGE_TAGS": "Kendeuziñ tikedennoù",
+		"MERGE_WITH_SELECT": "Diuzañ un dikedenn",
+		"DELETE_TAG": "Dilemel an dikedenn",
+		"DELETE_TAG_CONFIRM": "Dilemel tikedenn",
+		"REPOSITORY_REQUIRED": "Rekis eo ar c'havlec'hiad",
+		"KITSU_REQUEST_ERROR": "Fazi rouedad"
 	},
 	"REPOSITORIES": {
 		"NAME_DESC": "Petra eo anv ho kavlec'hiad ?",
@@ -538,10 +552,19 @@
 			"TITLE": "Embann ur ganaouenn"
 		},
 		"TAG_NEW": {
-			"TITLE": "Krouiñ ur tikedenn"
+			"TITLE": "Krouiñ un dikedenn"
 		},
 		"REPOSITORIES": {
 			"TITLE": "Merañ dastumadoù ha kavlec'hiadoù"
+		},
+		"MOST_REQUESTED": {
+			"TITLE": "Kanaouennoù muiañ goulennet"
+		},
+		"TAG_LIST": {
+			"TITLE": "Listenn an tikedennoù"
+		},
+		"TAG_DUPLICATES": {
+			"TITLE": "Listenn tikedennoù e doubl"
 		}
 	},
 	"LOGOUT": "Digevreañ",
@@ -662,7 +685,9 @@
 		"ADVANCED_OPTIONS": "Arventennoù reizhiad",
 		"DOWNLOAD": "Pellgargadennoù",
 		"HISTORY": "Roll istor",
-		"REPOSITORIES": "Dastumadoù ha kavlec'hiadoù"
+		"REPOSITORIES": "Dastumadoù ha kavlec'hiadoù",
+		"RANKING": "Muiañ goulennet",
+		"TAGS": "Tikedennoù"
 	},
 	"TASKS": {
 		"IMPORTING_PLAYLIST": "Oc'h enporzhiañ ar roll-lenn…",
@@ -673,20 +698,24 @@
 		"CREATING_SONG": "O krouiñ ar ganaouenn…",
 		"EDITING_SONG": "Oc'h embann ar ganaouenn…",
 		"DOWNLOADING": "O pellgargañ…",
-		"UPDATING_LIBRARY_SORT": "O hizivaat rummañ ar sonaoueg"
+		"UPDATING_LIBRARY_SORT": "O hizivaat rummañ ar sonaoueg",
+		"MERGING_TAGS_IN_PROGRESS": "O kendeuziñ tikedennoù…"
 	},
 	"FAVORITES_EXPORT": "Ezporzhiañ pennrolloù",
 	"HOME": {
 		"KARAS": {
 			"CREATE": "Krouiñ ur ganaouenn",
 			"DOWNLOAD": "Pellgargañ mediaoù",
-			"BROWSE": "Merdeiñ ar c'hanaouennoù"
+			"BROWSE": "Furchal ar c'hanaouennoù"
 		},
 		"USERS": {
-			"CREATE": "Krouiñ un implijer"
+			"CREATE": "Krouiñ un implijer",
+			"BROWSE": "Furchal an implijerien"
 		},
 		"TAGS": {
-			"CREATE": "Krouiñ ur tikedenn"
+			"CREATE": "Krouiñ un dikedenn",
+			"BROWSE": "Furchal an tikedennoù",
+			"MERGE": "Kendeuziñ an tikedennoù e doubl"
 		},
 		"SYSTEM": {
 			"REPOSITORIES": "Kavlec'hiadoù ha dastumadoù kanaouennoù"
@@ -701,7 +730,8 @@
 			"ERROR": "Fazioù",
 			"WARNING": "Diwalloù",
 			"INFO": "Titouroù"
-		}
+		},
+		"SEND": "Kas"
 	},
 	"BACKGROUNDS_MGMT": {
 		"CHOOSE_FILE": "Dibab ur restr",
