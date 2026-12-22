@@ -138,7 +138,7 @@ GROUP BY ${groupClauses.length > 0 ? `${groupClauses.join(',\n')},` : ''}
 	ak.ignore_hooks,
 	ak.from_display_type
 ${havingClause}
-ORDER BY ${orderClauses.join(',\n')}
+ORDER BY ${orderClauses.join(',\n')}, ak.pk_kid -- order by kid at last to stabilize result order in case of a tie
 ${limitClause}
 ${offsetClause}
 `;
