@@ -239,7 +239,7 @@ export function freePLCBeforePos(pos: number, plaid: string) {
 }
 
 /** Checks if user is allowed to add a song (quota) */
-export async function isUserAllowedToAddKara(plaid: string, user: User, duration: number): Promise<boolean> {
+export async function isUserAllowedToAddKara(plaid: string, user: User, duration: number, songs = 1): Promise<boolean> {
 	try {
 		const conf = getConfig();
 		if (+conf.Karaoke.Quota.Type === 0) return true;
@@ -267,7 +267,7 @@ export async function isUserAllowedToAddKara(plaid: string, user: User, duration
 			default:
 				limit = conf.Karaoke.Quota.Songs;
 				const count = await selectSongCountForUser(playlistsToConsider, user.login);
-				if (count >= limit) {
+				if (count + songs > limit) {
 					logger.debug(`User ${user.login} tried to add more songs than he/she was allowed (${limit})`, {
 						service,
 					});
@@ -784,11 +784,12 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 					getPlaylistContentsMini(getState().blacklistPlaid),
 					getPlaylistContentsMini(getState().whitelistPlaid),
 				]);
-				if (blacklist.find(k => k.kid === karas[0].kid) && !whitelist.find(k => k.kid === karas[0].kid)) {
+				if (karas.some(kara => blacklist.find(k => k.kid === kara.kid) && !whitelist.find(k => k.kid === kara.kid))) {
 					throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_BLACKLISTED', 451, false);
 				}
 				// Check user quota first
-				if (!(await isUserAllowedToAddKara(params.plaid, user, karas[0].duration))) {
+				const duration = karas.reduce((total, kara) => total + kara.duration, 0);
+				if (!(await isUserAllowedToAddKara(params.plaid, user, duration, karas.length))) {
 					throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_QUOTA_REACHED', 429, false);
 				}
 			}
