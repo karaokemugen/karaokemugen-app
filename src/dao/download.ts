@@ -21,17 +21,14 @@ const service = 'DBDownload';
 let updateDownloadedInProgress = false;
 
 export async function updateDownloaded(kids: string[], value: DownloadedStatus) {
+	if (!kids || kids.length === 0) return; // An empty array means no song, not every song
 	if (updateDownloadedInProgress) await sleep(10000);
 	updateDownloadedInProgress = true;
-	let query = sqlsetDownloaded;
-	let queryAK = sqlsetDownloadedAK;
-	const values: any = [value];
-	if (kids.length > 0) {
-		query += 'WHERE pk_kid = ANY ($2)';
-		queryAK += 'WHERE pk_kid = ANY ($2)';
-		values.push(kids);
-	}
-	await Promise.all([db().query(query, values), db().query(queryAK, values)]);
+	const values = [value, kids];
+	await Promise.all([
+		db().query(`${sqlsetDownloaded} WHERE pk_kid = ANY ($2)`, values),
+		db().query(`${sqlsetDownloadedAK} WHERE pk_kid = ANY ($2)`, values),
+	]);
 	updateDownloadedInProgress = false;
 }
 

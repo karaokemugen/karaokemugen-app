@@ -260,6 +260,7 @@ export async function updateAllRepos(repoNames?: string[]) {
 }
 
 export async function checkDownloadStatus(kids?: string[]) {
+	if (kids?.length === 0) return; // An empty array means no song to check, not the whole library
 	profile('checkDownloadStatus');
 	// Avoid spamming logs if we're only checking one song at a time
 	if (!kids || kids?.length > 1)
