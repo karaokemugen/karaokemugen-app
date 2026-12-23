@@ -757,7 +757,7 @@ export const sqlselectKarasFromCriterias = {
 						.map(clause => `(${clause})`)
 						.join(
 							' OR '
-						)}) OR jsonb_array_length(jsonb_path_query_array( ak.tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+						)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 				: ''
 		}
 
@@ -780,7 +780,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 	`,
@@ -802,7 +802,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
@@ -825,7 +825,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
@@ -848,7 +848,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
@@ -871,7 +871,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
@@ -893,7 +893,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
@@ -915,7 +915,7 @@ export const sqlselectKarasFromCriterias = {
 					.map(clause => `(${clause})`)
 					.join(
 						' OR '
-					)}) OR jsonb_array_length(jsonb_path_query_array( tags, '$[*] ? (@.type_in_kara == 16)')) = 0)`
+					)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))`
 			: ''
 	}
 
