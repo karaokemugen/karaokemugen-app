@@ -124,7 +124,7 @@ GROUP BY ${groupClauses.length > 0 ? `${groupClauses.join(',\n')},` : ''}
 	ak.mediasize,
 	f.fk_kid
 ${havingClause}
-ORDER BY ${orderClauses.join(',\n')}, ak.pk_kid -- order by kid at last to stabilize result order in case of a tie
+ORDER BY ${orderClauses.length > 0 ? `${orderClauses.join(',\n')},` : ''} ak.pk_kid -- order by kid at last to stabilize result order in case of a tie
 ${limitClause}
 ${offsetClause}
 ) AS song

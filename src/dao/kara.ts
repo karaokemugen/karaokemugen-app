@@ -76,7 +76,7 @@ function getKaraLineSortOrder(direction: 'asc' | 'desc' = 'asc'): { orderBy: str
 		if (typeof e === 'string' && Object.keys(tagTypes).includes(e)) {
 			orderBy.push(`aks.${e} ${direction}`);
 			groupBy.push(`aks.${e}`);
-		} else if (Array.isArray(e)) {
+		} else if (Array.isArray(e) && e.length > 0) {
 			orderBy.push(`aks.${e.join('_')} ${direction}`);
 			groupBy.push(`aks.${e.join('_')}`);
 		} else if (e === 'title') {
@@ -230,7 +230,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 					' OR '
 				)}) OR (ak.tags IS NOT NULL AND strpos(array_to_string(ak.tid, ',') || ',', '~16,') = 0))
 				`;
-			whereClauses.push(collectionsSql);
+			if (collectionClauses.length > 0) whereClauses.push(collectionsSql);
 		}
 	}
 
