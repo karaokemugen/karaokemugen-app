@@ -10,8 +10,9 @@ import {
 	selectYears,
 	truncateOnlineRequested,
 } from '../dao/kara.js';
-import { getLyrics, getMediaFileInfo } from '../lib/dao/karafile.js';
+import { formatKaraV4, getLyrics, getMediaFileInfo, validateMediaInfo } from '../lib/dao/karafile.js';
 import { formatKaraList } from '../lib/services/kara.js';
+import { checkKaraMetadata } from '../lib/services/karaValidation.js';
 import { ASSLine } from '../lib/types/ass.js';
 import { DBKara } from '../lib/types/database/kara.js';
 import { KaraList, KaraParams, MediaInfo, YearList } from '../lib/types/kara.js';
@@ -22,6 +23,7 @@ import { ErrorKM } from '../lib/utils/error.js';
 import HTTP from '../lib/utils/http.js';
 import logger, { profile } from '../lib/utils/logger.js';
 import { isUUID } from '../lib/utils/validators.js';
+import { KaraValidationResult } from '../types/kara.js';
 import { adminToken } from '../utils/constants.js';
 import sentry from '../utils/sentry.js';
 import { checkInternet } from '../utils/net.js';
@@ -89,6 +91,29 @@ export async function getKaraMediaInfo(kid: string): Promise<MediaInfo> {
 		sentry.error(err);
 		throw err instanceof ErrorKM ? err : new ErrorKM('GET_MEDIA_INFO_ERROR');
 	}
+}
+
+export async function validateKara(kara: DBKara, checkMedia: boolean): Promise<KaraValidationResult> {
+	const errors: string[] = [];
+	const warnings: string[] = [];
+	try {
+		checkKaraMetadata([formatKaraV4(kara)]);
+	} catch (err) {
+		errors.push(`${err}`);
+	}
+	if (checkMedia) {
+		try {
+			const mediaInfo = await getMediaFileInfo(kara.mediafile, kara.repository);
+			for (const result of await validateMediaInfo(mediaInfo, kara.repository)) {
+				(result.mandatory ? errors : warnings).push(result.name);
+			}
+			warnings.push(...(mediaInfo.warnings || []));
+		} catch (err) {
+			// Non-fatal
+			logger.warn(`Unable to validate media ${kara.mediafile} : ${err}`, { service });
+		}
+	}
+	if (errors.length > 0 || warnings.length > 0) return { errors, warnings };
 }
 
 export async function addPlayedKara(kid: string) {

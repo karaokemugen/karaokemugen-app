@@ -61,7 +61,7 @@ import { getState } from '../utils/state.js';
 import { updateMedias } from './downloadMedias.js';
 import { addFont, deleteFont, initFonts } from './fonts.js';
 import { getInboxCache } from './inbox.js';
-import { getKara, getKaras } from './kara.js';
+import { getKara, getKaras, validateKara } from './kara.js';
 import { createKaraInDB, integrateKaraFile, removeKara } from './karaManagement.js';
 import { createProblematicSmartPlaylist, updateAllSmartPlaylists } from './smartPlaylist.js';
 import { sendPayload } from './stats.js';
@@ -1371,6 +1371,7 @@ export async function generateCommits(repoName: string) {
 				removedFiles: [],
 				checked: isValidInbox,
 				message: `🆕 🎤 Add ${song}`,
+				validationResult: await validateKara(kara, true),
 			};
 			// Let's check if the kara has been renamed and is actually a modified kara.
 
@@ -1430,6 +1431,7 @@ export async function generateCommits(repoName: string) {
 
 			const oldKaraFile = await git.show(`HEAD:${file}`);
 			const oldKara: KaraFileV4 = JSON.parse(oldKaraFile);
+			commit.validationResult = await validateKara(kara, oldKara.medias[0].filesize !== kara.mediasize);
 			// Let's check if the kara has a renamed media file or media size.
 			// For example a format change which does not change its basename but its extension.
 			if (oldKara.medias[0].filename !== kara.mediafile) {

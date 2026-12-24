@@ -1,4 +1,5 @@
 import { KaraFileV4 } from '../lib/types/kara.js';
+import { KaraValidationResult } from './kara.js';
 
 export interface DifferentChecksumReport {
 	kara1: KaraFileV4;
@@ -22,6 +23,7 @@ export interface Commit {
 	removedFiles: string[];
 	checked: boolean;
 	message: string;
+	validationResult?: KaraValidationResult;
 }
 
 export interface ModifiedMedia {

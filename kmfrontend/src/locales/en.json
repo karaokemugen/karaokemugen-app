@@ -1679,6 +1679,8 @@
 		"GIT_ACTIONS": "Actions",
 		"GIT_DANGEROUS": "Dangerous actions",
 		"GIT_PUSH": "Push",
+		"GIT_PUSH_VALIDATION_WARNING": "Song validation warning",
+		"GIT_PUSH_VALIDATION_CONFIRM": "Validation issues occurred, do you really want to push anyways?",
 		"GIT_PULL": "Pull",
 		"GIT_CONFIRM_PUSH": "Push the following changes?",
 		"GIT_STASHLIST": "Stashes",

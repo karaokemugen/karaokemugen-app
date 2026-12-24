@@ -15,7 +15,23 @@ import {
 	RightOutlined,
 	UnorderedListOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Divider, Input, Layout, List, Modal, Table } from 'antd';
+import { faExclamationCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+	Alert,
+	Button,
+	Checkbox,
+	Divider,
+	Flex,
+	Input,
+	Layout,
+	List,
+	Modal,
+	Space,
+	Table,
+	Tag,
+	Typography,
+} from 'antd';
 import { CheckboxChangeEvent } from 'antd/es/checkbox';
 import { html, parse } from 'diff2html';
 import { ColorSchemeType } from 'diff2html/lib/types';
@@ -227,6 +243,56 @@ export default function Git() {
 		}
 	}, [pendingPush, excludeList, squash, squashMessage]);
 
+	const confirmPush = () => {
+		const invalidCommits = pendingPush.commits.commits.filter(
+			(c, i) => c.validationResult?.errors.length > 0 && !excludeList.includes(i)
+		);
+		if (invalidCommits.length === 0) return pushCommits();
+		Modal.confirm({
+			title: i18next.t('REPOSITORIES.GIT_PUSH_VALIDATION_WARNING'),
+			width: '50em',
+			okText: i18next.t('REPOSITORIES.GIT_PUSH'),
+			cancelText: i18next.t('CANCEL'),
+			content: (
+				<>
+					<p style={{ marginBottom: '0.5em' }}>{i18next.t('REPOSITORIES.GIT_PUSH_VALIDATION_CONFIRM')}</p>
+					<ul>
+						{invalidCommits.map(commit => (
+							<li key={commit.message} style={{ marginBottom: '0.5em' }}>
+								<div>{commit.message}</div>
+								<Space size={4} wrap>
+									{commit.validationResult.errors.map(error => (
+										<Tag
+											key={error}
+											color="error"
+											variant="outlined"
+											style={{ whiteSpace: 'normal' }}
+										>
+											<FontAwesomeIcon icon={faExclamationCircle} /> {error}
+										</Tag>
+									))}
+									{commit.validationResult.warnings.map(warning => (
+										<Tag
+											key={warning}
+											color="warning"
+											variant="outlined"
+											style={{ whiteSpace: 'normal' }}
+										>
+											<FontAwesomeIcon icon={faExclamationTriangle} /> {warning}
+										</Tag>
+									))}
+								</Space>
+							</li>
+						))}
+					</ul>
+				</>
+			),
+			onOk: () => {
+				pushCommits();
+			},
+		});
+	};
+
 	const deselectAllCommits = () => setExcludeList([...Array(pendingPush.commits.commits.length).keys()]);
 
 	const toggleExclude = useCallback(
@@ -434,7 +500,7 @@ export default function Git() {
 					setLoading(false);
 					setPendingPush(null);
 				}}
-				onOk={pushCommits}
+				onOk={confirmPush}
 				okText={i18next.t('REPOSITORIES.GIT_PUSH')}
 				cancelText={i18next.t('CANCEL')}
 			>
@@ -471,12 +537,80 @@ export default function Git() {
 				) : (
 					<ul>
 						{pendingPush?.commits?.commits?.map((commit, i) => (
-							<li key={commit.message}>
-								<Checkbox
-									checked={!excludeList.includes(i)}
-									name={commit.message}
-									onChange={toggleExclude}
-								>
+							<li key={commit.message} style={{ borderTop: '1px solid #303030', padding: '6px 0' }}>
+								<Flex gap="small" align="center">
+									<Checkbox
+										id={`commit-${i}`}
+										checked={!excludeList.includes(i)}
+										name={commit.message}
+										onChange={toggleExclude}
+									/>
+									<Button
+										title={i18next.t('REPOSITORIES.GIT_EDIT_MESSAGE')}
+										icon={<EditOutlined />}
+										disabled={excludeList.includes(i) || typeof commit.comment === 'string'}
+										onClick={e => {
+											e.stopPropagation();
+											e.preventDefault();
+											setPendingPush(pPush => {
+												const commits = [...pPush.commits.commits];
+												commits[i] = {
+													...commits[i],
+													comment: '',
+												};
+												return { ...pPush, commits: { ...pPush.commits, commits } };
+											});
+										}}
+									/>
+									<label htmlFor={`commit-${i}`} style={{ flex: 1 }}>
+										{commit.message}
+									</label>
+									<Space size={4}>
+										{commit.validationResult?.errors.length > 0 ? (
+											<Tag
+												color="error"
+												variant="outlined"
+												title={commit.validationResult.errors.join('\n')}
+												style={{ margin: 0, lineHeight: '30px', borderRadius: 6 }}
+											>
+												<FontAwesomeIcon icon={faExclamationCircle} />{' '}
+												{commit.validationResult.errors.length > 1
+													? commit.validationResult.errors.length
+													: null}
+											</Tag>
+										) : null}
+										{commit.validationResult?.warnings.length > 0 ? (
+											<Tag
+												color="warning"
+												variant="outlined"
+												title={commit.validationResult.warnings.join('\n')}
+												style={{ margin: 0, lineHeight: '30px', borderRadius: 6 }}
+											>
+												<FontAwesomeIcon icon={faExclamationTriangle} />{' '}
+												{commit.validationResult.warnings.length > 1
+													? commit.validationResult.warnings.length
+													: null}
+											</Tag>
+										) : null}
+									</Space>
+									<Button
+										title={i18next.t('REPOSITORIES.GIT_SEE_MODIFIED_FILES')}
+										icon={<UnorderedListOutlined />}
+										onClick={e => {
+											e.stopPropagation();
+											e.preventDefault();
+											setPendingPush(pPush => {
+												const commits = [...pPush.commits.commits];
+												commits[i] = {
+													...commits[i],
+													filesModified: !commit.filesModified,
+												};
+												return { ...pPush, commits: { ...pPush.commits, commits } };
+											});
+										}}
+									/>
+								</Flex>
+								<div style={{ paddingLeft: '64px' }}>
 									{typeof commit.comment === 'string' ? (
 										<Input
 											placeholder={i18next.t('REPOSITORIES.GIT_CUSTOM_MESSAGE')}
@@ -497,82 +631,54 @@ export default function Git() {
 											}}
 											autoFocus
 										/>
-									) : (
-										<Button
-											title={i18next.t('REPOSITORIES.GIT_EDIT_MESSAGE')}
-											icon={<EditOutlined />}
-											style={{ marginRight: '0.5em' }}
-											disabled={excludeList.includes(i)}
-											onClick={e => {
-												e.stopPropagation();
-												e.preventDefault();
-												setPendingPush(pPush => {
-													const commits = [...pPush.commits.commits];
-													commits[i] = {
-														...commits[i],
-														comment: '',
-													};
-													return { ...pPush, commits: { ...pPush.commits, commits } };
-												});
-											}}
-										/>
-									)}
-									<span>{commit.message}</span>
-									<Button
-										title={i18next.t('REPOSITORIES.GIT_SEE_MODIFIED_FILES')}
-										icon={<UnorderedListOutlined />}
-										style={{ marginLeft: '0.5em' }}
-										onClick={e => {
-											e.stopPropagation();
-											e.preventDefault();
-											setPendingPush(pPush => {
-												const commits = [...pPush.commits.commits];
-												commits[i] = {
-													...commits[i],
-													filesModified: !commit.filesModified,
-												};
-												return { ...pPush, commits: { ...pPush.commits, commits } };
-											});
-										}}
-									/>
+									) : null}
 									{commit.filesModified ? (
-										<List size="small">
+										<List size="small" split={false}>
 											{commit.addedFiles.map(file => (
 												<List.Item
 													key={file}
-													style={{ display: 'flex', justifyContent: 'space-between' }}
+													style={{
+														display: 'flex',
+														justifyContent: 'space-between',
+														padding: '2px 0',
+													}}
 													onClick={e => diffFile(e, file)}
 												>
-													<span>
+													<Typography.Text type="secondary" style={{ fontSize: '0.9em' }}>
 														<PlusOutlined style={{ marginRight: '0.2em' }} />
 														{file}
-													</span>
+													</Typography.Text>
 													<Button
 														title={i18next.t('REPOSITORIES.GIT_SEE_DIFF_IN_FILE')}
+														size="small"
 														icon={<DiffOutlined />}
-														style={{ marginLeft: '0.5em' }}
 													/>
 												</List.Item>
 											))}
 											{commit.removedFiles.map(file => (
 												<List.Item
 													key={file}
-													style={{ display: 'flex', justifyContent: 'space-between' }}
+													style={{
+														display: 'flex',
+														justifyContent: 'space-between',
+														padding: '2px 0',
+													}}
 													onClick={e => diffFile(e, file)}
 												>
-													<span>
+													<Typography.Text type="secondary" style={{ fontSize: '0.9em' }}>
 														<MinusOutlined style={{ marginRight: '0.2em' }} />
 														{file}
-													</span>
+													</Typography.Text>
 													<Button
 														title={i18next.t('REPOSITORIES.GIT_SEE_DIFF_IN_FILE')}
+														size="small"
 														icon={<DiffOutlined />}
 													/>
 												</List.Item>
 											))}
 										</List>
 									) : null}
-								</Checkbox>
+								</div>
 							</li>
 						))}
 					</ul>
