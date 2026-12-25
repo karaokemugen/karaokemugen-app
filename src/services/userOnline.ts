@@ -369,7 +369,7 @@ export async function removeRemoteUser(token: OldJWTToken, password: string): Pr
 		if (user) throw new ErrorKM('USER_ALREADY_EXISTS_LOCALLY', 409, false);
 		const onlineUser = await getUser(token.username, true, true);
 		// Verify that password matches with online before proceeding
-		const onlineToken = await remoteLogin(token.username, password);
+		const onlineToken = await remoteLogin(token.username, password).catch(() => null);
 		if (!onlineToken) {
 			logger.error(`Unable to verify online account identity for ${token.username}`, { service });
 			throw new ErrorKM('INVALID_DATA', 400, false);
