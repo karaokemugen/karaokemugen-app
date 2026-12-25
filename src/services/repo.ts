@@ -598,9 +598,10 @@ export async function unstashInRepo(name: string, stash: number) {
 		if (stash > stashes.all.length || stash < 0) {
 			throw { message: 'This stash does not exist!', code: 404 };
 		}
+		if ((await git.status()).conflicted.length === 0) await git.reset();
 		await git.stashPop(stash);
 		if ((await git.status()).conflicted.length > 0) {
-			await git.wipeChanges();
+			await git.undoStashPop(stash); // Staged changes would be lost if there are conflicts
 			throw { message: 'Cannot unstash because of conflicts', code: 500 };
 		}
 		const diff = await git.diff();

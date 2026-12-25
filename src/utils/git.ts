@@ -1,3 +1,4 @@
+import { promises as fs } from 'fs';
 import i18next from 'i18next';
 import { resolve } from 'path';
 import { DefaultLogFields, ListLogLine, SimpleGit, simpleGit, SimpleGitProgressEvent } from 'simple-git';
@@ -190,6 +191,14 @@ export default class Git {
 	stashPop(ref: number) {
 		logger.debug('Unstashing stuff', { service });
 		return this.git.stash(['pop', `stash@{${ref}}`]);
+	}
+
+	async undoStashPop(ref: number) {
+		await this.git.reset(['--merge']);
+		const files = await this.git.raw(['ls-tree', '-r', '-z', '--name-only', `stash@{${ref}}^3`]).catch(() => '');
+		for (const file of files.split('\0').filter(f => f)) {
+			await fs.rm(resolve(this.opts.baseDir, file), { force: true });
+		}
 	}
 
 	stashDrop(ref: number) {
