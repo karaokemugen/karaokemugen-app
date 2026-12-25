@@ -15,7 +15,6 @@ import { deleteTag, insertTag, selectAllTags, selectKarasUsingTag, updateKaraTag
 import { removeTagInKaras } from '../dao/tagfile.js';
 import { saveSetting } from '../lib/dao/database.js';
 import { applyTagHooks } from '../lib/dao/hook.js';
-import { refreshKarasUpdate } from '../lib/dao/kara.js';
 import { formatKaraV4 } from '../lib/dao/karafile.js';
 import { setDefaultCollections } from '../lib/dao/repo.js';
 import { convertToDBTag, refreshTags, updateTagSearchVector } from '../lib/dao/tag.js';
@@ -330,7 +329,12 @@ export async function removeTag(
 		}
 		emitWS('statsRefresh');
 		if (opt.refresh) {
-			if (karasToRemoveTagIn.length > 0) await refreshKarasUpdate(karasToRemoveTagIn.map(k => k.kid));
+			if (karasToRemoveTagIn.length > 0) {
+				await refreshKarasAfterDBChange(
+					'UPDATE',
+					karasToRemoveTagIn.map(k => formatKaraV4(k).data)
+				);
+			}
 			refreshTags();
 		}
 	} catch (err) {
