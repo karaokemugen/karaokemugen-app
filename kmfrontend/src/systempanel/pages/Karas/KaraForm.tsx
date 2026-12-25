@@ -40,7 +40,7 @@ import { useForm } from 'antd/es/form/Form';
 import { DefaultOptionType, SelectValue } from 'antd/lib/select';
 import { filesize } from 'filesize';
 import i18next from 'i18next';
-import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { ReactNode, startTransition, useContext, useEffect, useRef, useState } from 'react';
 import { v4 as UUIDv4 } from 'uuid';
 
 import dayjs from 'dayjs';
@@ -77,7 +77,7 @@ const { Panel } = Collapse;
 
 interface KaraFormProps {
 	kara?: DBKara;
-	save: (kara: EditedKara) => void;
+	save: (kara: EditedKara) => Promise<void>;
 	handleCopy?: (kid: string, repo: string) => void;
 	handleDelete?: (kid: string) => void;
 }
@@ -132,6 +132,8 @@ function KaraForm(props: KaraFormProps) {
 	const [karaSearch, setKaraSearch] = useState<{ label: ReactNode; value: string }[]>([]);
 	const [parentKara, setParentKara] = useState<DBKara>(null);
 	const [errors, setErrors] = useState<string[]>([]);
+	const [isSaving, setIsSaving] = useState(false);
+	const errorBox = useRef<HTMLDivElement>(null);
 	const [displayTypeOptions, setDisplayTypeOptions] = useState<DefaultOptionType[]>();
 
 	const [coverImageEmbedRunning, setCoverImageEmbedRunning] = useState<boolean>(false);
@@ -187,7 +189,7 @@ function KaraForm(props: KaraFormProps) {
 
 	useEffect(() => {
 		validateMediaRules();
-	}, [mediaInfo]);
+	}, [mediaInfo, repositoryManifest]);
 
 	useEffect(() => {
 		// Auto enable aspect ratio fix when unsupported aspect ratio is detected
@@ -301,7 +303,7 @@ function KaraForm(props: KaraFormProps) {
 		await commandBackend(WS_CMD.ABORT_MEDIA_ENCODING);
 	};
 
-	const renderMediaInfo = (mediaInfo: MediaInfo, mediaInfoValidationResults: MediaInfoValidationResult[]) => {
+	const getMediaInfoRows = (mediaInfo: MediaInfo, mediaInfoValidationResults: MediaInfoValidationResult[]) => {
 		const propertiesToDisplay: Array<{
 			name: keyof MediaInfo;
 			title: string;
@@ -373,7 +375,7 @@ function KaraForm(props: KaraFormProps) {
 				} as any),
 		].filter(i => !!i);
 
-		const rows = propertiesToDisplay
+		return propertiesToDisplay
 			.map(property => ({
 				...property,
 				valueFormatted:
@@ -400,6 +402,10 @@ function KaraForm(props: KaraFormProps) {
 							? 'unmet-warning'
 							: '',
 			}));
+	};
+
+	const renderMediaInfo = (mediaInfo: MediaInfo, mediaInfoValidationResults: MediaInfoValidationResult[]) => {
+		const rows = getMediaInfoRows(mediaInfo, mediaInfoValidationResults);
 
 		return (
 			<>
@@ -573,20 +579,52 @@ function KaraForm(props: KaraFormProps) {
 		}
 	};
 
-	const handleSubmit = values => {
+	const getMediaErrors = () =>
+		getMediaInfoRows(mediaInfo, mediaInfoValidationResults)
+			.filter(r => r.validationResult?.mandatory)
+			.map(
+				r =>
+					`${i18next.t('KARA.MEDIA_FILE')}: ${i18next.t(r.title)} ${r.valueFormatted || '-'}` +
+					(r.suggestedValueFormatted ? ` » ${r.suggestedValueFormatted}` : '')
+			);
+
+	const handleSubmit = async values => {
 		setErrors([]);
+		const mediaErrors = getMediaErrors();
 		if (isUploadingAndProcessingMedia || coverImageEmbedRunning) {
 			message.error(i18next.t('KARA.MEDIA_IN_PROCESS'));
-		} else if (
-			mediafileIsTouched &&
-			(!mediaInfoValidationResults || mediaInfoValidationResults?.some(r => r.mandatory))
-		) {
-			message.error(i18next.t('KARA.MEDIA_REPOSITORY_RULES_UNMET'));
 		} else if (!defaultLanguage || !titles || Object.keys(titles).length === 0 || !titles[defaultLanguage]) {
 			message.error(i18next.t('KARA.TITLE_REQUIRED'));
+			setErrors([i18next.t('KARA.TITLE_REQUIRED'), ...mediaErrors]);
 		} else {
-			props.save(getKaraToSend(values));
+			const mediaRulesUnmet =
+				mediafileIsTouched &&
+				(!mediaInfoValidationResults || mediaInfoValidationResults?.some(r => r.mandatory));
+			if (mediaRulesUnmet) {
+				message.error(i18next.t('KARA.MEDIA_REPOSITORY_RULES_UNMET'));
+				setErrors(mediaErrors);
+			}
+			const karaToSend = getKaraToSend(values);
+			setIsSaving(true);
+			try {
+				const validation = await commandBackend(WS_CMD.VALIDATE_KARA, karaToSend, false, 300000);
+				if (validation.errors.length > 0) {
+					setErrors([...mediaErrors, ...validation.errors.map(error => replaceTIDsByNames(error, values))]);
+				} else if (!mediaRulesUnmet) {
+					await props.save(karaToSend);
+				}
+			} catch (_) {
+			} finally {
+				startTransition(() => setIsSaving(false));
+			}
 		}
+	};
+
+	const replaceTIDsByNames = (text: string, values): string => {
+		for (const tag of Object.values<any>(values).flat()) {
+			if (tag?.tid) text = text.replaceAll(tag.tid, () => getTagInLocale(context.globalState.settings.data, tag).i18n);
+		}
+		return text;
 	};
 
 	const handleDelete = () => props.handleDelete(props.kara.kid);
@@ -667,7 +705,7 @@ function KaraForm(props: KaraFormProps) {
 	};
 
 	const handleSubmitFailed = ({ values, errorFields }) => {
-		setErrors(errorFields.map(value => value.errors).reduce((acc, val) => acc.concat(val), []));
+		setErrors([...new Set<string>(errorFields.flatMap(value => value.errors)), ...getMediaErrors()]);
 	};
 
 	const isMediaFile = (filename: string): boolean => {
@@ -1771,18 +1809,27 @@ function KaraForm(props: KaraFormProps) {
 			>
 				<label>{props.kara?.modified_at ? dayjs(props.kara?.modified_at).format('L LTS') : null}</label>
 			</Form.Item>
-			<div style={{ marginLeft: '220px', marginBottom: '1em' }}>
-				{errors.map(error => (
-					<div key={error}>
-						<label className="ant-form-item-explain-error">{error}</label>
-					</div>
-				))}
+			<div ref={errorBox} style={{ marginLeft: '220px', marginBottom: '1em', maxWidth: '760px' }}>
+				{errors.length > 0 && (
+					<Alert
+						type="error"
+						showIcon
+						title={i18next.t('KARA.SONG_VALIDATION_ERROR')}
+						description={
+							<ul style={{ margin: 0, paddingLeft: '1.2em', listStyle: 'disc', overflowWrap: 'anywhere' }}>
+								{errors.map(error => (
+									<li key={error}>{error}</li>
+								))}
+							</ul>
+						}
+					/>
+				)}
 			</div>
 			<Form.Item>
 				<Button style={{ marginLeft: '14em', marginRight: '9em' }} onClick={previewHooks}>
 					{i18next.t('KARA.PREVIEW_HOOKS')}
 				</Button>
-				<Button type="primary" htmlType="submit">
+				<Button type="primary" htmlType="submit" loading={isSaving} disabled={isSaving} iconPlacement="end">
 					{i18next.t('SUBMIT')}
 				</Button>
 			</Form.Item>

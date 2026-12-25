@@ -1207,6 +1207,7 @@
 		"TITLE_REQUIRED": "Please enter a song title",
 		"KARA_FIELD_REQUIRED": "The field {{field}} is mandatory",
 		"KARA_GROUP_FIELD_REQUIRED": "Fields {{fields}} cannot be empty at the same time.",
+		"SONG_VALIDATION_ERROR": "Song validation error",
 		"DEFAULT_LANGUAGE": "Default language to use",
 		"ALIASES": "Aliases",
 		"ALIASES_TOOLTIP": "Short names or alternative names, used for search.",

@@ -6,7 +6,7 @@ import { previewHooks, processUploadedMedia } from '../../lib/services/karaCreat
 import { abortAllMediaEncodingProcesses } from '../../lib/utils/ffmpeg.js';
 import { check, isUUID, zFilename, zQParam } from '../../lib/utils/validators.js';
 import { SocketIOApp } from '../../lib/utils/ws.js';
-import { getKara, getKaraLyrics, getKaraMediaInfo, getKaras, getKMStats } from '../../services/kara.js';
+import { getKara, getKaraLyrics, getKaraMediaInfo, getKaras, getKMStats, validateKaraMetadata } from '../../services/kara.js';
 import { createKara, editKara } from '../../services/karaCreation.js';
 import { playSingleSong } from '../../services/karaEngine.js';
 import {
@@ -173,6 +173,17 @@ export default function karaController(router: SocketIOApp) {
 				kara: karaConstraintsV4,
 			}));
 			return await previewHooks(req.body);
+		} catch (err) {
+			throw { code: err.code || 500, message: APIMessage(err.message) };
+		}
+	});
+	router.route(WS_CMD.VALIDATE_KARA, async (socket, req) => {
+		await runChecklist(socket, req, 'admin', 'open');
+		try {
+			check(req.body, z.object({
+				kara: karaConstraintsV4,
+			}));
+			return validateKaraMetadata(req.body.kara);
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };
 		}

@@ -15,7 +15,7 @@ import { formatKaraList } from '../lib/services/kara.js';
 import { checkKaraMetadata } from '../lib/services/karaValidation.js';
 import { ASSLine } from '../lib/types/ass.js';
 import { DBKara } from '../lib/types/database/kara.js';
-import { KaraList, KaraParams, MediaInfo, YearList } from '../lib/types/kara.js';
+import { KaraFileV4, KaraList, KaraParams, MediaInfo, YearList } from '../lib/types/kara.js';
 import { JWTTokenWithRoles, OldJWTToken } from '../lib/types/user.js';
 import { ASSToLyrics } from '../lib/utils/ass.js';
 import { getConfig } from '../lib/utils/config.js';
@@ -93,14 +93,18 @@ export async function getKaraMediaInfo(kid: string): Promise<MediaInfo> {
 	}
 }
 
-export async function validateKara(kara: DBKara, checkMedia: boolean): Promise<KaraValidationResult> {
+export function validateKaraMetadata(kara: KaraFileV4): KaraValidationResult {
 	const errors: string[] = [];
-	const warnings: string[] = [];
 	try {
-		checkKaraMetadata([formatKaraV4(kara)]);
+		checkKaraMetadata([kara]);
 	} catch (err) {
 		errors.push(`${err}`);
 	}
+	return { errors, warnings: [] };
+}
+
+export async function validateKara(kara: DBKara, checkMedia: boolean): Promise<KaraValidationResult> {
+	const { errors, warnings } = validateKaraMetadata(formatKaraV4(kara));
 	if (checkMedia) {
 		try {
 			const mediaInfo = await getMediaFileInfo(kara.mediafile, kara.repository);

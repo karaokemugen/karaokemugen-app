@@ -59,7 +59,7 @@ import { Session, SessionExports } from '../../../src/types/session.js';
 import { PublicPlayerState, PublicState, State, Version } from '../../../src/types/state.js';
 import { SingleToken, Tokens } from '../../../src/types/user.js';
 import { KMServerFull } from '../../../src/lib/types/database/servers.js';
-import { BatchActions } from '../../../src/types/kara.js';
+import { BatchActions, KaraValidationResult } from '../../../src/types/kara.js';
 
 export function defineWSCmd<Body extends object, Response>(value: string): WSCmdDefinition<Body, Response> {
 	return { value, bodyType: {} as Body, responseType: {} as Response };
@@ -140,6 +140,7 @@ export const WS_CMD = {
 	>('encodeMediaFileToRepoDefaults'),
 	ABORT_MEDIA_ENCODING: defineWSCmd<undefined, void>('abortMediaEncoding'),
 	PREVIEW_HOOKS: defineWSCmd<EditedKara, HookResult>('previewHooks'),
+	VALIDATE_KARA: defineWSCmd<EditedKara, KaraValidationResult>('validateKara'),
 	GET_KARA: defineWSCmd<{ kid: string }, DBKara>('getKara'),
 	DELETE_KARAS: defineWSCmd<{ kids: string[] }, HttpMessage<string>>('deleteKaras'),
 	ADD_KARA_TO_PUBLIC_PLAYLIST: defineWSCmd<{ kids: string[] }, { plc: DBPLCInfo }>('addKaraToPublicPlaylist'),
