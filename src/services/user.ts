@@ -641,7 +641,7 @@ export async function initUserSystem() {
 
 	// Init user cache
 	for (const user of users) {
-		userCache.set(user.login, user);
+		if (!user.flag_temporary) userCache.set(user.login, user);
 	}
 	profile('initUserSystem');
 }
