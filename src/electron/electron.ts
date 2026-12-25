@@ -291,14 +291,14 @@ export async function handleFile(file: string, username?: string, onlineToken?: 
 			return;
 		}
 		const KMFileType = detectKMFileTypes(data);
-		const url = `http://localhost:${getConfig().System.FrontendPort}/admin`;
+		const url = `http://localhost:${getState().frontendPort}/admin`;
 		switch (KMFileType) {
 			case 'Karaoke Mugen Favorites List File':
 				if (!username) throw 'Unable to find a user to import the file to';
 				await importFavorites(data, username, onlineToken);
 				if (win && !win.webContents.getURL().includes('/admin')) {
 					win.loadURL(url);
-					win.webContents.on('did-finish-load', () => emitWS('favoritesUpdated', username));
+					win.webContents.once('did-finish-load', () => emitWS('favoritesUpdated', username));
 				} else {
 					emitWS('favoritesUpdated', username);
 				}
@@ -308,7 +308,7 @@ export async function handleFile(file: string, username?: string, onlineToken?: 
 				const res = await importPlaylist(data, username);
 				if (win && !win.webContents.getURL().includes('/admin')) {
 					win.loadURL(url);
-					win.webContents.on('did-finish-load', () => playlistImported(res));
+					win.webContents.once('did-finish-load', () => playlistImported(res));
 				} else {
 					playlistImported(res);
 				}
