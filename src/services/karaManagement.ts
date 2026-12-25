@@ -10,7 +10,7 @@ import { deleteKara, insertKara, selectAllKaras, updateKaraParents } from '../da
 import { removeParentInKaras } from '../dao/karafile.js';
 import { selectPlaylistContentsMicro } from '../dao/playlist.js';
 import { saveSetting } from '../lib/dao/database.js';
-import { refreshKarasDelete } from '../lib/dao/kara.js';
+import { refreshKarasDelete, refreshParentSearchVectorTask } from '../lib/dao/kara.js';
 import { extractMediaTechInfos, formatKaraV4, getDataFromKaraFile, writeKara } from '../lib/dao/karafile.js';
 import { refreshTags } from '../lib/dao/tag.js';
 import { writeTagFile } from '../lib/dao/tagfile.js';
@@ -164,6 +164,7 @@ export async function removeKara(
 		}
 		if (refresh) {
 			await refreshKarasDelete(karas.map(k => k.kid));
+			await refreshParentSearchVectorTask(karas.flatMap(k => k.parents || []));
 			refreshTags();
 			updateAllSmartPlaylists();
 		}
