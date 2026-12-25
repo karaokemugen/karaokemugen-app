@@ -108,6 +108,14 @@ export async function compareSortableConfigs() {
 	return settings.config_librarySort !== JSON.stringify(getConfig().Frontend.Library.KaraLineSort);
 }
 
+export async function refreshLibrarySortables() {
+	const karaLineSort = JSON.stringify(getConfig().Frontend.Library.KaraLineSort);
+	await refreshSortables();
+	// We save a copy of the settings in database so we can compare it at startup in case the config has changed.
+	await saveSetting('config_librarySort', karaLineSort);
+	emitWS('refreshLibrary');
+}
+
 /** Merge and act according to config changes */
 export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 	// Determine if mpv needs to be restarted
@@ -115,13 +123,6 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 	// Collections changed!
 	if (!isEqual(oldConfig.Karaoke.Collections, newConfig.Karaoke.Collections)) {
 		if (state.DBReady) refreshTags();
-	}
-	if (!isEqual(oldConfig.Frontend.Library.KaraLineSort, newConfig.Frontend.Library.KaraLineSort)) {
-		// We save a copy of the settings in database so we can compare it at startup in case the config has changed.
-		refreshSortables().then(() => {
-			saveSetting('config_librarySort', JSON.stringify(newConfig.Frontend.Library.KaraLineSort));
-			emitWS('refreshLibrary');
-		});
 	}
 	if (!isEqual(oldConfig.Player, newConfig.Player)) {
 		// If these settings have been changed, a restart of mpv is necessary
@@ -259,6 +260,7 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 	// All set, ready to go!
 	const config = setConfig(newConfig);
 
+	if (!isEqual(oldConfig.Frontend.Library.KaraLineSort, config.Frontend.Library.KaraLineSort)) refreshLibrarySortables();
 	// Toggling media shortcuts
 	if (!oldConfig.Player.KeyboardMediaShortcuts && config.Player.KeyboardMediaShortcuts) registerShortcuts(true);
 	if (oldConfig.Player.KeyboardMediaShortcuts && !config.Player.KeyboardMediaShortcuts) unregisterShortcuts();
