@@ -87,15 +87,18 @@ async function displayPollWinnerTwitch(pollResults: PollResults) {
 
 /** Ends poll and emits results through websockets */
 export async function endPoll() {
-	if (poll.length > 0) {
-		const pollResults = await getPollResults();
+	if (poll.length > 0 && !pollEnding) {
+		pollEnding = true;
+		const pollResults = await getPollResults().catch(err => {
+			pollEnding = false;
+			throw err;
+		});
 		const streamConfig = getConfig().Karaoke.StreamerMode;
 		if (streamConfig.Enabled) {
 			const state = getState();
 			if (state.player.mediaType === 'poll') displayPoll(pollResults.index);
 			if (streamConfig.Twitch.Channel) displayPollWinnerTwitch(pollResults);
 		}
-		pollEnding = true;
 		logger.debug('Ending poll', { service, obj: pollResults });
 		emit('songPollResult', pollResults);
 		emitWS('songPollResult', pollResults);

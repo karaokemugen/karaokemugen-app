@@ -284,7 +284,7 @@ export async function isUserAllowedToAddKara(plaid: string, user: User, duration
 /** Set a PLC flag_playing to enabled */
 export async function setPlaying(plc_id: number, plaid: string) {
 	await setPlayingFlag(plc_id, plaid);
-	updatePlaylistDuration(plaid);
+	await updatePlaylistDuration(plaid);
 	emitWS('playingUpdated', {
 		plaid,
 		plc_id,
@@ -933,7 +933,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			);
 			writeStreamFiles('public_kara_count');
 		}
-		if (params.plaid === state.whitelistPlaid) await updateAllSmartPlaylists(false, true);
+		if (params.refresh && params.plaid === state.whitelistPlaid) await updateAllSmartPlaylists(false, true);
 		if (params.refresh) {
 			emitWS('playlistContentsUpdated', params.plaid);
 			emitWS('playlistInfoUpdated', params.plaid);
@@ -1137,7 +1137,7 @@ export async function removeKaraFromPlaylist(
 			if (plaid === getState().publicPlaid) {
 				writeStreamFiles('public_kara_count');
 			}
-			if (plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
+			if (refresh && plaid === getState().whitelistPlaid) await updateAllSmartPlaylists(false, true);
 			const pl = await getPlaylistInfo(plaid, adminToken);
 			if (pl.flag_public || pl.flag_current) {
 				for (const username of usersNeedingUpdate.values()) {

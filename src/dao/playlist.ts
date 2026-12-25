@@ -8,6 +8,7 @@ import { getConfig } from '../lib/utils/config.js';
 import { getTagTypeName, tagTypes } from '../lib/utils/constants.js';
 import { now } from '../lib/utils/date.js';
 import { profile } from '../lib/utils/logger.js';
+import { Mutex } from '../lib/utils/mutex.js';
 import { DBPL, DBPLCInfo, SmartPlaylistType } from '../types/database/playlist.js';
 import { getPlayerState, getState } from '../utils/state.js';
 import { organizeTagsInKara } from './kara.js';
@@ -174,12 +175,17 @@ export function updatePos(plc_id: number, pos: number) {
 	return db().query(sqlupdatePLCSetPos, [pos, plc_id]);
 }
 
+const durationMutex = new Mutex();
+
 export function updatePlaylistDuration(id: string) {
-	return db().query(
-		prepareNamedParamsQuery(sqlupdatePlaylistDuration)({
-			plaid: id,
-			...getIntermissionSettings(),
-		})
+	// Serialize to avoid race condition when multiple updates occur at once
+	return durationMutex.run(() =>
+		db().query(
+			prepareNamedParamsQuery(sqlupdatePlaylistDuration)({
+				plaid: id,
+				...getIntermissionSettings(),
+			})
+		)
 	);
 }
 

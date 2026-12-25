@@ -10,7 +10,7 @@ import z from 'zod';
 import { compareKarasChecksum, generateDB } from '../dao/database.js';
 import { baseChecksum, editKaraInStore, getStoreChecksum, sortKaraStore } from '../dao/dataStore.js';
 import { updateDownloaded } from '../dao/download.js';
-import { selectAllKaras } from '../dao/kara.js';
+import { selectAllKaras, selectAllKarasMicro } from '../dao/kara.js';
 import { deleteRepo, insertRepo, updateRepo } from '../dao/repo.js';
 import { selectAllTags } from '../dao/tag.js';
 import { getSettings, refreshAll, saveSetting } from '../lib/dao/database.js';
@@ -265,7 +265,7 @@ export async function checkDownloadStatus(kids?: string[]) {
 	// Avoid spamming logs if we're only checking one song at a time
 	if (!kids || kids?.length > 1)
 		logger.info(`Checking downloaded status of ${kids ? kids.length : 'all'} songs`, { service });
-	const karas = await getKaras({
+	const karas = await selectAllKarasMicro({
 		q: kids ? `k:${kids.join(',')}` : undefined,
 		ignoreCollections: true,
 	});
@@ -282,15 +282,12 @@ export async function checkDownloadStatus(kids?: string[]) {
 			}
 		}
 	}
-	for (const kara of karas.content) {
+	for (const kara of karas) {
 		mediasPresent.has(kara.mediafile) ? mediasExisting.push(kara.kid) : mediasMissing.push(kara.kid);
 	}
-	if (mediasMissing.length > 0) {
-		updateDownloaded(mediasMissing, 'MISSING');
-	}
-	if (mediasExisting.length > 0) {
-		updateDownloaded(mediasExisting, 'DOWNLOADED');
-	}
+	
+	await updateDownloaded(mediasMissing, 'MISSING');
+	await updateDownloaded(mediasExisting, 'DOWNLOADED');
 	// Avoid spamming logs if we're only checking one song at a time
 	if (!kids || kids?.length > 1) logger.info('Finished checking downloaded status', { service });
 	profile('checkDownloadStatus');

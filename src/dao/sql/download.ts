@@ -25,10 +25,12 @@ WHERE status = 'DL_DONE' OR status = 'DL_FAILED'
 
 export const sqlsetDownloaded = `
 UPDATE kara SET download_status = $1
+WHERE pk_kid = ANY ($2) AND download_status IS DISTINCT FROM $1
 `;
 
 export const sqlsetDownloadedAK = `
 UPDATE all_karas SET download_status = $1
+WHERE pk_kid = ANY ($2) AND download_status IS DISTINCT FROM $1
 `;
 
 export const sqlinsertDownload = `

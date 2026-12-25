@@ -16,6 +16,7 @@ import { Criteria } from '../lib/types/playlist.js';
 import { uuidRegexp } from '../lib/utils/constants.js';
 import { ErrorKM } from '../lib/utils/error.js';
 import logger, { profile } from '../lib/utils/logger.js';
+import { Mutex } from '../lib/utils/mutex.js';
 import { emitWS } from '../lib/utils/ws.js';
 import { DBPL } from '../types/database/playlist.js';
 import { adminToken } from '../utils/constants.js';
@@ -93,7 +94,14 @@ export async function updateAllSmartPlaylists(skipBlacklist = false, skipWhiteli
 	profile('updateAllSmartPlaylists');
 }
 
+const smartPlaylistMutexes = new Map<string, Mutex>();
+
 export async function updateSmartPlaylist(plaid: string) {
+	if (!smartPlaylistMutexes.has(plaid)) smartPlaylistMutexes.set(plaid, new Mutex());
+	return smartPlaylistMutexes.get(plaid).run(() => updateSmartPlaylistTask(plaid));
+}
+
+async function updateSmartPlaylistTask(plaid: string) {
 	profile(`updateSmartPlaylist-${plaid}`);
 	const pl = await getPlaylistInfo(plaid);
 	if (!pl.flag_smart) {
