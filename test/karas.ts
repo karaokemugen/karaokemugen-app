@@ -177,6 +177,15 @@ describe('Karas information', () => {
 		expect(edited.year).to.be.equal(2025);
 	});
 
+	it('Validate the metadata of a song', async () => {
+		const valid = await commandBackend(token, 'validateKara', { kara: newKara });
+		expect(valid).to.be.deep.equal({ errors: [], warnings: [] });
+		const kara = { ...newKara, data: { ...newKara.data, from_display_type: 'singers' } };
+		const invalid = await commandBackend(token, 'validateKara', { kara });
+		expect(invalid.errors).to.have.lengthOf(1);
+		expect(invalid.errors[0]).to.include('display type without any tags');
+	});
+
 	it('Batch edit the songs of a playlist', async () => {
 		const kara = await commandBackend(token, 'getKara', { kid: allKIDs[0] });
 		const playlist = await commandBackend(token, 'createPlaylist', {
