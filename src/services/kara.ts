@@ -171,7 +171,8 @@ export async function getKaras(params: KaraParams): Promise<KaraList> {
 			username: params?.username || 'admin',
 		});
 		profile('formatList');
-		const count = pl.length > 0 ? pl[0].count : 0;
+		const count =
+			pl[0]?.count ?? (params.from > 0 ? (await getKaras({ ...params, from: 0, size: 1 })).infos.count : 0);
 		const ret = formatKaraList(pl, params.from || 0, count);
 		profile('formatList');
 		return ret;
