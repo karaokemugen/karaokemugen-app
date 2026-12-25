@@ -323,10 +323,9 @@ export async function deleteMedias(kids?: string[], repo?: string, cleanRarelyUs
 			try {
 				if (fullPath) {
 					if (cleanRarelyUsed) {
-						if (!kara.lastplayed_at || kara.lastplayed_at > oneMonthAgo) continue;
-						logger.info(`Removing ${fullPath} because it's too old (${kara.lastplayed_at.toISOString()})`, {
-							service,
-						});
+						const lastUsed = kara.lastplayed_at || (await fs.stat(fullPath)).ctime; // ctime as fallback for songs never played
+						if (lastUsed > oneMonthAgo) continue;
+						logger.info(`Removing ${fullPath} because it's too old (${lastUsed.toISOString()})`, { service });
 					}
 					await fs.unlink(fullPath);
 				}
