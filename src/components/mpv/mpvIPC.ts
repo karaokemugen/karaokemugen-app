@@ -102,8 +102,11 @@ class Mpv extends EventEmitter {
 			await this.ishukan({ command: ['enable_event', 'client-message'] });
 		});
 		// Observe hook
+		let pending = '';
 		this.socket.on('data', (data: string) => {
-			data.split('\n').forEach(line => {
+			const lines = (pending + data).split('\n'); // A chunk can end in the middle of a line
+			pending = lines.pop();
+			lines.forEach(line => {
 				if (line.length > 0) {
 					const payload = JSON.parse(line);
 					if (payload?.event) {
