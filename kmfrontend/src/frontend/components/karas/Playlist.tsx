@@ -421,14 +421,16 @@ function Playlist(props: IProps) {
 		if (getPlaylistInfo(props.side, context)?.plaid === nonStandardPlaylists.library) setRefreshLibraryBanner(true);
 	};
 
+	const latestUpdateLibrary = useRef<() => void>(undefined);
 	const debounceUpdateLibrary = useCallback(
-		debounce(() => updateLibrary(), 5000),
+		debounce(() => latestUpdateLibrary.current(), 5000),
 		[]
 	);
 
 	const updateLibrary = () => {
-		if (getPlaylistInfo(props.side, context)?.plaid === nonStandardPlaylists.library) getPlaylist();
+		if (getPlaylistInfo(props.side, context)?.plaid === nonStandardPlaylists.library) getPlaylist(searchType);
 	};
+	latestUpdateLibrary.current = updateLibrary;
 
 	const getPlaylistUrl = (plaidParam?: string) => {
 		const idPlaylist: string = plaidParam ? plaidParam : getPlaylistInfo(props.side, context)?.plaid;
