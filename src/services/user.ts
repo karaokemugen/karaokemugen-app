@@ -167,6 +167,7 @@ export async function editUser(
 			logger.warn('Cannot push user changes to remote', { service, obj: err });
 			throw err;
 		}
+		if (updatedUser.login !== username) userCache.delete(username);
 		userCache.set(updatedUser.login, updatedUser);
 		emitWS('userUpdated', username);
 		logger.debug(`${username} (${mergedUser.nickname}) profile updated`, { service });
