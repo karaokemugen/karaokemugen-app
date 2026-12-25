@@ -35,6 +35,7 @@ import {
 	sqlremoveKaraFromPlaylist,
 	sqlreorderPlaylist,
 	sqlselectKarasFromCriterias,
+	sqlgetPlaylistContentKIDs,
 	sqlsetPlayedAt,
 	sqlsetPlaying,
 	sqlsetPLCAccepted,
@@ -282,6 +283,11 @@ export async function selectPlaylistContents(params: PLCParams): Promise<DBPLC[]
 		})
 	);
 	return res.rows.map(row => organizeTagsInKara(row));
+}
+
+export async function getPlaylistContentKIDs(plaid: string, kids: string[]): Promise<string[]> {
+	const res = await db().query(sqlgetPlaylistContentKIDs, [plaid, kids]);
+	return res.rows.map(row => row.kid);
 }
 
 export async function selectPlaylistContentsMicro(id: string, ): Promise<DBPLCBase[]> {

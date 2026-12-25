@@ -209,6 +209,13 @@ FROM last_pos pc LEFT JOIN playing_pos ppos ON TRUE
 WHERE pk_plaid = :plaid;
 `;
 
+export const sqlgetPlaylistContentKIDs = `
+SELECT DISTINCT fk_kid AS kid
+FROM playlist_content
+WHERE fk_plaid = $1
+	AND fk_kid = ANY ($2)
+`;
+
 export const sqlgetPlaylistContentsMicro = () => `
 SELECT pc.fk_kid AS kid,
 	pc.pk_plcid AS plcid,

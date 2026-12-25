@@ -11,6 +11,7 @@ import { insertKaraToRequests } from '../dao/kara.js';
 import {
 	deleteKaraFromPlaylist,
 	deletePlaylist,
+	getPlaylistContentKIDs,
 	insertKaraIntoPlaylist,
 	insertPlaylist,
 	reorderPlaylist as reorderPL,
@@ -25,10 +26,10 @@ import {
 	selectPLCInfoMini,
 	selectSongCountForUser,
 	selectSongTimeSpentForUser,
+	updatePlaying as setPlayingFlag,
 	shiftPosInPlaylist,
 	truncatePlaylist,
 	updateFreeOrphanedSongs,
-	updatePlaying as setPlayingFlag,
 	updatePlaylist,
 	updatePlaylistDuration,
 	updatePlaylistKaraCount,
@@ -780,11 +781,12 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			if (user.type > 0 && !params.ignoreQuota) {
 				// If user is not admin
 				// Check if karaoke is in blacklist
-				const [blacklist, whitelist] = await Promise.all([
-					getPlaylistContentsMini(getState().blacklistPlaid),
-					getPlaylistContentsMini(getState().whitelistPlaid),
+				const kids = karas.map(kara => kara.kid);
+				const [blacklisted, whitelisted] = await Promise.all([
+					getPlaylistContentKIDs(getState().blacklistPlaid, kids),
+					getPlaylistContentKIDs(getState().whitelistPlaid, kids),
 				]);
-				if (karas.some(kara => blacklist.find(k => k.kid === kara.kid) && !whitelist.find(k => k.kid === kara.kid))) {
+				if (blacklisted.some(kid => !whitelisted.includes(kid))) {
 					throw new ErrorKM('PLAYLIST_MODE_ADD_SONG_ERROR_BLACKLISTED', 451, false);
 				}
 				// Check user quota first
