@@ -402,7 +402,7 @@ export async function removeRemoteUser(token: OldJWTToken, password: string): Pr
 /** Converting a local account to a online one. */
 export async function convertToRemoteUser(token: OldJWTToken, password: string, instance: string): Promise<Tokens> {
 	try {
-		instance = fixedEncodeURIComponent(instance.trim());
+		instance = fixedEncodeURIComponent(instance.trim()).replace('%3A', ':'); // Keep : for urls with non-standard port
 		token.username = token.username.toLowerCase();
 		if (token.username === 'admin') throw new ErrorKM('ADMIN_CONVERT_ERROR', 400, false);
 		const user = await getUser(token.username, true, true);
