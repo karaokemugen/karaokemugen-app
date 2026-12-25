@@ -311,44 +311,38 @@ export async function deleteMedias(kids?: string[], repo?: string, cleanRarelyUs
 			q,
 			ignoreCollections: true,
 		});
-		const deletedFiles: Set<string> = new Set();
-		const deletePromises = [];
+		const oneMonthAgo = new Date();
+		oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+		const missingKIDs: string[] = [];
+		let error: Error;
 		for (const kara of karas.content) {
+			const [fullPath] = await resolveFileInDirs(
+				kara.mediafile,
+				resolvedPathRepos('Medias', kara.repository)
+			).catch((): string[] => []);
 			try {
-				const fullPath = (
-					await resolveFileInDirs(kara.mediafile, resolvedPathRepos('Medias', kara.repository))
-				)[0];
-				let deleteFile = true;
-				if (cleanRarelyUsed) {
-					const oneMonthAgo = new Date();
-					oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-					if (kara.lastplayed_at < oneMonthAgo) {
+				if (fullPath) {
+					if (cleanRarelyUsed) {
+						if (!kara.lastplayed_at || kara.lastplayed_at > oneMonthAgo) continue;
 						logger.info(`Removing ${fullPath} because it's too old (${kara.lastplayed_at.toISOString()})`, {
 							service,
 						});
-					} else {
-						deleteFile = false;
 					}
+					await fs.unlink(fullPath);
 				}
-				if (deleteFile) {
-					deletePromises.push(fs.unlink(fullPath));
-					deletedFiles.add(kara.mediafile);
-				}
-			} catch {
-				// No file, let's continue.
+				if (kara.download_status !== 'MISSING') missingKIDs.push(kara.kid);
+			} catch (err) {
+				error = err;
 			}
 		}
-		await Promise.all(deletePromises);
-		updateDownloaded(
-			karas.content.map(k => k.kid),
-			'MISSING'
-		);
+		await updateDownloaded(missingKIDs, 'MISSING');
 		emitWS(
 			'KIDUpdated',
-			karas.content.map(kara => {
-				return { kid: kara.kid, download_status: 'MISSING' };
+			missingKIDs.map(kid => {
+				return { kid, download_status: 'MISSING' };
 			})
 		);
+		if (error) throw error;
 	} catch (err) {
 		logger.error(`Error getting repos : ${err}`, { service });
 		sentry.error(err);
