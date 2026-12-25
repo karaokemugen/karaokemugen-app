@@ -1582,9 +1582,12 @@ export async function shufflePlaylist(plaid: string, method: ShuffleMethods, ful
 			}
 		}
 		await replacePlaylist(playlist);
+		const playingSongMoved = !pl.flag_current || fullShuffle;
+		if (playingSongMoved) await updatePlaylistDuration(plaid);
 		updatePlaylistLastEditTime(plaid);
 		logger.info(`Playlist ${pl.name} shuffled (method: ${method})`, { service });
 		emitWS('playlistContentsUpdated', plaid);
+		if (playingSongMoved) emitWS('playlistInfoUpdated', plaid);
 	} catch (err) {
 		logger.error(`Error shuffling playlist ${plaid} : ${err}`, { service });
 		sentry.error(err);
