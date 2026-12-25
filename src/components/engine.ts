@@ -375,7 +375,7 @@ async function preFlightCheck(): Promise<boolean> {
 		} catch (err) {
 			logger.error('Generation failed', { service, obj: err });
 			errorStep(i18next.t('ERROR_GENERATION'));
-			throw err;
+			if (settings.lastGeneration) throw err;
 		}
 	}
 	const stats = await getStats();

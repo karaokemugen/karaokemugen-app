@@ -320,6 +320,7 @@ export async function generateDB(): Promise<boolean> {
 			return true;
 		}
 		generationInProgress = true;
+		await saveSetting('lastGeneration', null);
 		const opts = { validateOnly: false };
 		await generateDatabase(opts);
 		const pls = await selectPlaylists(false);
