@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { basename, isAbsolute, relative, resolve, sep } from 'path';
-import { blockDevices, fsSize } from 'systeminformation';
+import { blockDevices } from 'systeminformation';
 import { promisify } from 'util';
 import zlib from 'zlib';
 
@@ -29,20 +29,14 @@ export function pathIsContainedInAnother(p1: string, p2: string) {
 	return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
-export async function getFreeSpace(resolvedPath: string): Promise<number | null> {
-	let fileSystems = [];
-	if (process.platform === 'win32') {
-		// This avoids hanging if a network share isn't available
-		fileSystems = await fsSize(resolvedPath.substring(0, 2));
-	} else {
-		fileSystems = await fsSize();
+export async function getFreeSpace(path: string): Promise<number | null> {
+	try {
+		const { bavail, bsize } = await fs.statfs(path);
+		return bavail * bsize;
+	} catch (err) {
+		logger.warn(`Unable to get free space of ${path}`, { service, obj: err });
+		return null;
 	}
-	logger.debug(`Filesystems reported with ${resolvedPath}`, { service, obj: fileSystems });
-	// Let's find out which mount has our path
-	const fileSystem = fileSystems.find(f => resolvedPath.toLowerCase().startsWith(f.mount.toLowerCase()));
-	// If path doesn't exist, let's return 0 bytes left
-	if (!fileSystem) return null;
-	return fileSystem.available;
 }
 
 export async function browseFs(dir: string, onlyMedias: boolean) {
