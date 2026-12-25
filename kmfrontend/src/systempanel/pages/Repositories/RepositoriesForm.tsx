@@ -72,7 +72,10 @@ function RepositoryForm(props: RepositoriesFormProps) {
 	};
 
 	async function createSshKey(): Promise<void> {
-		await commandBackend(WS_CMD.GENERATE_SSHKEY, { repoName: form.getFieldValue('Name') });
+		await commandBackend(WS_CMD.GENERATE_SSHKEY, {
+			repoName: form.getFieldValue('Name'),
+			gitURL: form.getFieldValue('GitURL'),
+		});
 		getSshkey();
 	}
 

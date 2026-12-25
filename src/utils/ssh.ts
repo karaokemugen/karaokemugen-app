@@ -9,11 +9,48 @@ import logger from '../lib/utils/logger.js';
 
 const service = 'SSH';
 
-export async function generateSSHKey(repoName: string, username: string) {
+async function checkKeyTypeSupported(host: string, keyType: string) {
+	// Check if key of that type is available in ssh and accepted by the server
+	const ssh = (...args: string[]) =>
+		execa('git', ['-c', 'alias.kmssh=!ssh', 'kmssh', ...args, host], {
+			stdin: 'ignore',
+			reject: false,
+			timeout: 5000,
+		});
+	const client = await ssh('-G');
+	if (!new RegExp(`^pubkeyacceptedalgorithms (.*,)?${keyType}(,|\r?$)`, 'm').test(client.stdout)) return false;
+
+	const options = [ // Read-only, no real login needed
+		'PreferredAuthentications=none',
+		'StrictHostKeyChecking=no',
+		'UserKnownHostsFile=/dev/null',
+		'ConnectTimeout=5',
+		'ProxyCommand=none',
+	];
+	const server = await ssh('-v', '-T', ...options.map(option => `-o${option}`));
+	return new RegExp(`server-sig-algs=<(.*,)?${keyType}[,>]`).test(server.stderr);
+}
+
+export async function generateSSHKey(repoName: string, username: string, gitURL?: string) {
 	const keyFile = getKeyFileName(repoName);
 	await removeSSHKey(repoName, username);
+	const keygen = (type: string) =>
+		execa('ssh-keygen', ['-t', type, '-f', keyFile, '-q', '-C', `${username}@${repoName}`, '-N', ''], {
+			stdin: 'ignore',
+		});
 	try {
-		await execa('ssh-keygen', ['-t', 'ed25519', '-f', keyFile, '-q', '-C', `${username}@${repoName}`, '-N', '']);
+		const host = gitURL?.match(/^git@[^:/]+/i)?.[0];
+		
+		// mldsa44-ed25519 should be post-quantum safe but is only supported in newer versions
+		const keyType = 'ssh-mldsa44-ed25519';
+		if (host && (await checkKeyTypeSupported(host, keyType))) {
+			try {
+				await keygen(keyType);
+				return;
+			} catch (_) { }
+		}
+		logger.warn(`ssh or the server does not support ${keyType}, using ed25519`, { service });
+		await keygen('ed25519');
 	} catch (err) {
 		logger.error(`Unable to generate SSH keypair : ${err}`, { service, obj: err });
 		logger.error(`ssh-keygen STDERR: ${err.stderr}`, { service });

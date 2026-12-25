@@ -55,8 +55,9 @@ export default function repoController(router: SocketIOApp) {
 		try {
 			check(req.body, z.object({
 				repoName: z.string(),
+				gitURL: z.string().optional(),
 			}));
-			return generateSSHKey(req.body.repoName, req.token.username);
+			return generateSSHKey(req.body.repoName, req.token.username, req.body.gitURL);
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };
 		}

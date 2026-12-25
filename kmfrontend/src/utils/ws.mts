@@ -253,7 +253,7 @@ export const WS_CMD = {
 	GET_LAST_KARAS: defineWSCmd<undefined, KaraList>('getLastKaras'),
 	// AREA src\controllers\frontend\repo.ts
 	GET_SSHPUB_KEY: defineWSCmd<{ repoName: string }, string>('getSSHPubKey'),
-	GENERATE_SSHKEY: defineWSCmd<{ repoName: string }, void>('generateSSHKey'),
+	GENERATE_SSHKEY: defineWSCmd<{ repoName: string; gitURL?: string }, void>('generateSSHKey'),
 	REMOVE_SSHKEY: defineWSCmd<{ repoName: string }, void>('removeSSHKey'),
 	CONVERT_REPO_TO_UUID: defineWSCmd<{ repoName: string }, void>('convertRepoToUUID'),
 	GET_REPOS: defineWSCmd<undefined, Repository[] | RepositoryBasic[]>('getRepos'),
