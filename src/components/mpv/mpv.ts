@@ -1,5 +1,6 @@
 import { execa } from 'execa';
 import fs from 'fs/promises';
+import { copy } from 'fs-extra';
 import i18n from 'i18next';
 import { sample } from 'lodash';
 import { Promise as id3, Tags } from 'node-id3';
@@ -697,6 +698,18 @@ export class Players {
 	}
 
 	async initPlayerSystem() {
+		profile('copyBackgrounds');
+		const state = getState();
+		// Copy the input.conf file to modify mpv's default behaviour, namely with mouse scroll wheel
+		const tempInput = resolve(resolvedPath('Temp'), 'mpv', 'input.conf');
+		logger.debug(`Copying input.conf to ${tempInput}`, { service });
+		await copy(resolve(state.resourcePath, 'assets/input.conf'), tempInput);
+
+		const bundledBackgrounds = resolvedPath('BundledBackgrounds');
+		logger.debug(`Copying default backgrounds to ${bundledBackgrounds}`, { service });
+		await copy(resolve(state.resourcePath, 'assets/backgrounds'), `${bundledBackgrounds}/`, { overwrite: true });
+		profile('copyBackgrounds');
+
 		const conf = getConfig();
 		playerState.fullscreen = conf.Player.FullScreenOnStartup || conf.Player.FullScreen;
 		playerState.onTop = conf.Player.StayOnTop;
