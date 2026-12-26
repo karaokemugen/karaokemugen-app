@@ -2,6 +2,8 @@ import { promises as fs } from 'fs';
 import { ensureDir, exists } from 'fs-extra';
 import { resolve } from 'path';
 
+import { addKaraToStore, getStoreChecksum, removeKaraInStore, sortKaraStore } from '../dao/dataStore.js';
+import { saveSetting } from '../lib/dao/database.js';
 import { applyKaraHooks } from '../lib/dao/hook.js';
 import { trimKaraData, verifyKaraData, writeKara } from '../lib/dao/karafile.js';
 import { getKaraFamily } from '../lib/services/kara.js';
@@ -181,6 +183,13 @@ export async function editKara(editedKara: EditedKara, refresh = true) {
 
 		// ASS file post processing
 		if (kara.medias[0].lyrics[0]?.filename) await ASSFileCleanup(subDest, newKara);
+
+		if (refresh) {
+			removeKaraInStore(karaJsonFileOld);
+			await addKaraToStore(karaJsonFileDest);
+			sortKaraStore();
+			saveSetting('baseChecksum', getStoreChecksum());
+		}
 	} catch (err) {
 		logger.error(`Error while editing kara : ${err}`, { service, obj: err });
 		sentry.addErrorInfo('args', JSON.stringify(arguments, null, 2));
@@ -258,6 +267,10 @@ export async function createKara(editedKara: EditedKara) {
 
 		// ASS file post processing
 		if (kara.medias[0].lyrics[0]?.filename) await ASSFileCleanup(subDest, newKara);
+
+		await addKaraToStore(karaJsonFileDest);
+		sortKaraStore();
+		saveSetting('baseChecksum', getStoreChecksum());
 	} catch (err) {
 		logger.error(`Error while creating kara : ${err}`, { service, obj: err });
 		sentry.addErrorInfo('args', JSON.stringify(arguments, null, 2));

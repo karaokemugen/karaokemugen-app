@@ -61,8 +61,8 @@ export async function editTagInStore(file: string) {
 	dataStore.tags.set(file, stats.mtimeMs);
 }
 
-export function removeTagInStore(tid: string) {
-	dataStore.tags.delete(tid);
+export function removeTagInStore(file: string) {
+	dataStore.tags.delete(file);
 }
 
 async function processDataFile(file: string, task?: Task) {

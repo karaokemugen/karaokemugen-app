@@ -164,7 +164,8 @@ export async function mergeTags(tid1: string, tid2: string) {
 		// The remaining rows will disappear thanks to the removal of the old TIDs just after, thanks to ON DELETE CASCADE.
 		let karas = await getKarasWithTags([tag2]);
 		await updateKaraTagsTID(tid2, tagObj.tid);
-		await Promise.all([deleteTag([tid2]), removeTagFile(tag2.tagfile, tag2.repository), removeTagInStore(tid2)]);
+		await Promise.all([deleteTag([tid2]), removeTagFile(tag2.tagfile, tag2.repository)]);
+		removeTagInStore(resolve(...resolvedPathRepos('Tags', tag2.repository), tag2.tagfile));
 		if (karas.length > 0) {
 			await replaceTagInKaras(tid2, tagObj, karas);
 			karas = await getKarasWithTags([tagObj]);
@@ -173,8 +174,8 @@ export async function mergeTags(tid1: string, tid2: string) {
 				await editKaraInStore(karafile[0]);
 			}
 			sortKaraStore();
-			saveSetting('baseChecksum', getStoreChecksum());
 		}
+		saveSetting('baseChecksum', getStoreChecksum());
 		await refreshTags();
 		return tagObj;
 	} catch (err) {
@@ -321,12 +322,12 @@ export async function removeTag(
 			logger.warn('Failed to remove tag files / tag from kara', { service, obj: err });
 			// Non fatal
 		});
-		saveSetting('baseChecksum', getStoreChecksum());
 		await deleteTag(tags.map(tag => tag.tid));
 		for (const tag of tags) {
-			removeTagInStore(tag.tid);
+			removeTagInStore(resolve(...resolvedPathRepos('Tags', tag.repository), tag.tagfile));
 			logger.debug(`Removed tag ${tag.tid} (${tag.name})`, { service });
 		}
+		saveSetting('baseChecksum', getStoreChecksum());
 		emitWS('statsRefresh');
 		if (opt.refresh) {
 			if (karasToRemoveTagIn.length > 0) {

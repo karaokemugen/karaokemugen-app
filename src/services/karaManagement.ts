@@ -120,7 +120,6 @@ export async function removeKara(
 				}
 			}
 			logger.info(`Song files of ${kara.karafile} removed`, { service });
-			removeKaraInStore(kara.kid);
 			if (kara.children?.length > 0) {
 				parents.push({
 					parent: kara.kid,
@@ -132,7 +131,6 @@ export async function removeKara(
 				});
 			}
 		}
-		saveSetting('baseChecksum', getStoreChecksum());
 		// Remove kara from database only if not in a batch for avoid concurrent modification
 		if (!batch) {
 			for (const parent of parents) {
@@ -168,6 +166,13 @@ export async function removeKara(
 			refreshTags();
 			updateAllSmartPlaylists();
 		}
+		for (const kara of karas) {
+			// Check if the song exists in another repo (for example, has been copied)
+			const copies = await resolveFileInDirs(kara.karafile, resolvedPathRepos('Karaokes')).catch(() => []);
+			if (copies.length > 0) await integrateKaraFile(copies[0], false, refresh);
+			removeKaraInStore(resolve(...resolvedPathRepos('Karaokes', kara.repository), kara.karafile));
+		}
+		saveSetting('baseChecksum', getStoreChecksum());
 	} catch (err) {
 		logger.error(`Error deleting song(s) ${kids} : ${err}`, { service });
 		sentry.error(err);
