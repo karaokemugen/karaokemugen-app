@@ -920,6 +920,29 @@ describe('Playlists', () => {
 		]);
 	});
 
+	it('Add karaokes with custom nickname and with specific existing user', async () => {
+		const { plaid } = await commandBackend(token, 'createPlaylist', { name: 'new_playlist', flag_visible: true });
+		await commandBackend(token, 'addKaraToPlaylist', {
+			plaid,
+			kids: allKIDs.slice(0, 2),
+			nickname: ' Not an user ',
+		});
+		await commandBackend(token, 'addKaraToPlaylist', { plaid, kids: [allKIDs[2]], username: 'publicTest' });
+		await commandBackend(token, 'addKaraToPlaylist', { plaid, kids: [allKIDs[3]] });
+		const { content } = await commandBackend(token, 'getPlaylistContents', { plaid });
+		expect(content.map((plc: DBPLC) => plc.username)).to.deep.equal(['admin', 'admin', 'publictest', 'admintest']);
+		expect(content.slice(0, 2).map((plc: DBPLC) => plc.nickname)).to.deep.equal(['Not an user', 'Not an user']);
+		const data = await commandBackend(
+			token,
+			'addKaraToPlaylist',
+			{ plaid, kids: [allKIDs[4]], username: 'really_not_an_user' },
+			true
+		);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_USER');
+		await commandBackend(token, 'deletePlaylist', { plaid });
+	});
+
 	it('Hide and show a karaoke in a playlist', async () => {
 		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_visible: false });
 		let data = await commandBackend(token, 'getPLC', { plc_id: reviewPLCID });

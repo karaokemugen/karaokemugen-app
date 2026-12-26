@@ -893,13 +893,13 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 
 			const checker = new Set<string>();
 			for (const content of playlist) {
-				if (checker.has(content.username)) {
+				if (checker.has(getBalanceUID(content))) {
 					await shufflePlaylist(params.plaid, 'balance');
 					break;
-				} else if (content.username === plcUser.login) {
+				} else if (getBalanceUID(content) === getBalanceUID(karaList[0])) {
 					break;
 				}
-				checker.add(content.username);
+				checker.add(getBalanceUID(content));
 			}
 		}
 
@@ -1746,6 +1746,11 @@ function smartShuffle(playlist: DBPLC[]) {
 
 	return playlist;
 }
+ 
+export function getBalanceUID(plc: Pick<DBPLC, 'balanceUID' | 'username' | 'nickname'>) {
+	// Requesters without account are assigned to the admin user, so use their nickname instead
+	return plc.balanceUID || (plc.username === 'admin' ? plc.nickname : plc.username);
+}
 
 /* Balance playlist */
 function balancePlaylist(playlist: DBPLC[]) {
@@ -1759,13 +1764,13 @@ function balancePlaylist(playlist: DBPLC[]) {
 	for (const content of playlist) {
 		let hasBeenInserted = false;
 		for (const i in balance) {
-			if (!balance[i].has(content.balanceUID || content.username)) {
-				balance[i].set(content.balanceUID || content.username, content);
+			if (!balance[i].has(getBalanceUID(content))) {
+				balance[i].set(getBalanceUID(content), content);
 				hasBeenInserted = true;
 				break;
 			}
 		}
-		if (!hasBeenInserted) balance.push(new Map().set(content.balanceUID || content.username, content));
+		if (!hasBeenInserted) balance.push(new Map().set(getBalanceUID(content), content));
 	}
 
 	// Re-insertion
@@ -1774,7 +1779,7 @@ function balancePlaylist(playlist: DBPLC[]) {
 		const values = [...pool.values()];
 		// If last of previous pool and first of current pool have same user
 		const last = newPlaylist[newPlaylist.length - 1];
-		if (last && (last.balanceUID || last.username) === (values[0].balanceUID || values[0].username)) {
+		if (last && getBalanceUID(last) === getBalanceUID(values[0])) {
 			values.push(values.shift());
 		}
 		newPlaylist.push(...values);

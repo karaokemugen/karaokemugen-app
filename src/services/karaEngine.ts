@@ -27,6 +27,7 @@ import { addPlayedKara, getKara, getKaras } from './kara.js';
 import { initAddASongMessage, mpv, next, restartPlayer, stopAddASongMessage, stopPlayer } from './player.js';
 import {
 	editPlaylist,
+	getBalanceUID,
 	getCurrentSong,
 	getNextSong,
 	getPlaylistContentsMini,
@@ -332,18 +333,18 @@ export async function playerEnding() {
 			const previousSongIndex = playlist.findIndex(plc => plc.flag_playing);
 			if (previousSongIndex >= 0) {
 				const previousSong = playlist[previousSongIndex];
-				state.usersBalance.add(previousSong.username);
+				state.usersBalance.add(getBalanceUID(previousSong));
 
 				const remainingSongs = playlist.length - previousSongIndex - 1;
 				if (remainingSongs > 0) {
 					const nextSong = playlist[previousSongIndex + 1];
-					if (state.usersBalance.has(nextSong.username)) {
+					if (state.usersBalance.has(getBalanceUID(nextSong))) {
 						state.usersBalance.clear();
 						if (conf.Karaoke.AutoBalance && remainingSongs > 1) {
 							await shufflePlaylist(state.currentPlaid, 'balance');
 						}
 					}
-					state.usersBalance.add(nextSong.username);
+					state.usersBalance.add(getBalanceUID(nextSong));
 				}
 			}
 		}
