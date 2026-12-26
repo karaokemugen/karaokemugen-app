@@ -1428,7 +1428,7 @@ export async function importPlaylist(playlist: PlaylistExport, username: string)
 				users.set(kara.username, user);
 			}
 			kara.username = user.login;
-			kara.nickname = user.nickname;
+			if (user.login !== 'admin' || !kara.nickname) kara.nickname = user.nickname; // Keep original name if user does not exist on our instance
 			if (kara.flag_playing === true) {
 				if (flag_playingDetected) {
 					throw new ErrorKM('INVALID_DATA', 400);
