@@ -148,7 +148,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 		orderClauses.push('rq.requested_at');
 		groupClauses.push('rq.requested_at');
 	} else if (params.order === 'recent') {
-		orderClauses.push(`created_at ${params.direction === 'asc' ? '' : 'DESC'}`);
+		orderClauses.push(`MAX(ak.created_at) ${params.direction === 'asc' ? '' : 'DESC'}`); // Optimized for PG 16 query planner
 	} else if (params.order === 'requested' && getConfig().Online.FetchPopularSongs) {
 		orderClauses.push(`requested ${params.direction === 'asc' ? '' : 'DESC'}`);
 		groupClauses.push('requested');
