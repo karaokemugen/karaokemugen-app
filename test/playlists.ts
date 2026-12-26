@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { randomUUID } from 'crypto';
 import lodash from 'lodash';
 
 import { DBKaraTag } from '../src/lib/types/database/kara.js';
@@ -803,6 +804,120 @@ describe('Playlists', () => {
 		expect(plc.flag_accepted).to.be.false;
 		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
 		expect(data.content.map((plc: DBPLC) => plc.kid)).to.not.include(allKIDs[5]);
+	});
+
+	it('Change the requester of an accepted karaoke in both playlists', async () => {
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], flag_accepted: true });
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const currentPLC: DBPLC = data.content.find((plc: DBPLC) => plc.kid === allKIDs[5]);
+		await commandBackend(token, 'editPLC', { plc_ids: [currentPLC.plcid], nickname: 'Not an user' });
+		data = await commandBackend(token, 'getPLC', { plc_id: reviewPLCID });
+		expect(data.nickname).to.be.equal('Not an user');
+		expect(data.username).to.be.equal('admin');
+		await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], nickname: 'さくら' });
+		data = await commandBackend(token, 'getPLC', { plc_id: currentPLC.plcid });
+		expect(data.nickname).to.be.equal('さくら');
+	});
+
+	it('Change the requester of several karaokes to a name without account', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const plcids = data.content.slice(0, 2).map((plc: DBPLC) => plc.plcid);
+		await commandBackend(token, 'editPLC', { plc_ids: plcids, nickname: ' Still not an user ' });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		for (const plc of data.content.slice(0, 2)) {
+			expect(plc.nickname).to.be.equal('Still not an user');
+			expect(plc.username).to.be.equal('admin');
+		}
+		expect(data.content[2].username).to.be.equal('admintest');
+	});
+
+	it('Change the requester of a karaoke to an existing user', async () => {
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: karaokeCurrentPlaylistID });
+		const { nickname, plcid } = data.content[2];
+		await commandBackend(token, 'editPLC', { plc_ids: [plcid], nickname: 'Also not an user' });
+		data = await commandBackend(token, 'getPLC', { plc_id: plcid });
+		expect(data.nickname).to.be.equal('Also not an user');
+		await commandBackend(token, 'editPLC', { plc_ids: [plcid], username: 'adminTest' });
+		data = await commandBackend(token, 'getPLC', { plc_id: plcid });
+		expect(data.nickname).to.be.equal(nickname);
+		expect(data.username).to.be.equal('admintest');
+	});
+
+	it('Change the requester to an unknown user Error 404', async () => {
+		const data = await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], username: 'really_not_an_user' }, true);
+		expect(data.code).to.be.equal(404);
+		expect(data.message.code).to.be.equal('UNKNOWN_USER');
+	});
+
+	it('Change the requester to an empty or too long name Error 400', async () => {
+		for (const nickname of ['', '  ', 'a'.repeat(51)]) {
+			const data = await commandBackend(token, 'editPLC', { plc_ids: [reviewPLCID], nickname }, true);
+			expect(data.code).to.be.equal(400);
+		}
+	});
+
+	it('Change the requester as a user or a guest Error 403', async () => {
+		await commandBackend(token, 'updateSettings', { setting: { Frontend: { AllowCustomTemporaryGuests: true } } });
+		const guest = await commandBackend(undefined, 'loginGuest', { name: 'A real guest' });
+		await commandBackend(token, 'updateSettings', { setting: { Frontend: { AllowCustomTemporaryGuests: false } } });
+		for (const notAdminToken of [await getToken('publicTest'), guest.token]) {
+			const data = await commandBackend(
+				notAdminToken,
+				'editPLC',
+				{ plc_ids: [reviewPLCID], nickname: 'Not an user' },
+				true
+			);
+			expect(data.code).to.be.equal(403);
+		}
+		await commandBackend(token, 'deleteUser', { username: guest.username });
+	});
+
+	let quota: any;
+
+	it('Change the requester and see if quotas are updated', async () => {
+		const userToken = await getToken('publicTest');
+		const settings = await commandBackend(token, 'getSettings');
+		quota = settings.config.Karaoke.Quota;
+		await commandBackend(token, 'updateSettings', { setting: { Karaoke: { Quota: { Type: 1, Songs: 1 } } } });
+		// The song of the old requester does not count anymore
+		let data = await commandBackend(userToken, 'addKaraToPublicPlaylist', { kids: [allKIDs[0]] });
+		const PLCID = data.plc.plcid;
+		await commandBackend(token, 'editPLC', { plc_ids: [PLCID], nickname: 'Not an user' });
+		data = await commandBackend(userToken, 'addKaraToPublicPlaylist', { kids: [allKIDs[1]] });
+		await commandBackend(token, 'editPLC', { plc_ids: [data.plc.plcid], nickname: 'Not an user' });
+		// The song counts for the new requester
+		await commandBackend(token, 'editPLC', { plc_ids: [PLCID], username: 'publicTest' });
+		data = await commandBackend(userToken, 'addKaraToPublicPlaylist', { kids: [allKIDs[2]] }, true);
+		expect(data.code).to.be.equal(429);
+	});
+
+	it('Remove quota after changing requesters', async () => {
+		await commandBackend(token, 'updateSettings', { setting: { Karaoke: { Quota: quota } } });
+	});
+
+	it('Export and import a playlist with names without account', async () => {
+		const playlist: PlaylistExport = await commandBackend(token, 'exportPlaylist', {
+			plaid: karaokeCurrentPlaylistID,
+		});
+		expect(playlist.PlaylistContents[0].nickname).to.be.equal('Still not an user');
+		playlist.PlaylistInformation = {
+			...playlist.PlaylistInformation,
+			plaid: randomUUID(),
+			flag_current: false,
+		};
+		Object.assign(playlist.PlaylistContents[1], { username: 'nobody', nickname: 'さくら' });
+		Object.assign(playlist.PlaylistContents[2], { username: 'publicTest', nickname: 'Old name' });
+		Object.assign(playlist.PlaylistContents[3], { username: 'nobody', nickname: undefined });
+		const imported = await commandBackend(token, 'importPlaylist', { playlist });
+		const { content } = await commandBackend(token, 'getPlaylistContents', { plaid: imported.message.data.plaid });
+		const users = await commandBackend(token, 'getUsers');
+		const nicknameOf = (login: string) => users.find((u: any) => u.login === login).nickname;
+		expect(content.slice(0, 4).map((plc: DBPLC) => [plc.username, plc.nickname])).to.deep.equal([
+			['admin', 'Still not an user'],
+			['admin', 'さくら'],
+			['publictest', nicknameOf('publictest')],
+			['admin', nicknameOf('admin')],
+		]);
 	});
 
 	it('Hide and show a karaoke in a playlist', async () => {
