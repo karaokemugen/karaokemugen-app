@@ -14,6 +14,7 @@ import {
 	sqlgetAllKaras,
 	sqlgetAllKarasMicro,
 	sqlgetYears,
+	sqlgetHistoryBySong,
 	sqlinsertChildrenParentKara,
 	sqlinsertKara,
 	sqlTruncateOnlineRequested,
@@ -116,12 +117,13 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 	const orderClauses = [];
 	let limitClause = '';
 	let offsetClause = '';
-	let havingClause = '';
 	const groupClauses = [];
-	let selectRequested = `COUNT(rq.*)::integer AS requested,
+	let selectRequested = `COALESCE(MAX(rq.requested), 0) AS requested,
 	MAX(rq.requested_at) AS lastrequested_at,
 	`;
-	const joinClauses = [' LEFT OUTER JOIN requested AS rq ON rq.fk_kid = ak.pk_kid '];
+	const played = sqlgetHistoryBySong('played', params.order === 'sessionPlayed');
+	const requested = sqlgetHistoryBySong('requested', params.order === 'sessionRequested');
+	const joinClauses = [` LEFT OUTER JOIN ${requested} AS rq ON rq.fk_kid = ak.pk_kid `];
 	// This is normal behaviour without anyone.
 	if (params.random > 0) {
 		orderClauses.push('RANDOM()');
@@ -138,7 +140,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 	} else if (params.order === 'history') {
 		orderClauses.push(`lastplayed_at ${params.direction === 'asc' ? '' : 'DESC'} NULLS LAST`);
 		// History only lists songs which have been played at least once, not the whole library
-		havingClause = 'HAVING COUNT(p.*) > 0';
+		whereClauses.push('p.played > 0');
 	} else if (params.order === 'sessionPlayed') {
 		orderClauses.push('p.played_at');
 		groupClauses.push('p.played_at');
@@ -160,10 +162,10 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 		(params.order === 'requested' && !getConfig().Online.FetchPopularSongs)
 	) {
 		orderClauses.push(`requested ${params.direction === 'asc' ? '' : 'DESC'}`);
-		havingClause = 'HAVING COUNT(rq.*) > 1';
+		whereClauses.push('rq.requested > 1');
 	} else if (params.order === 'played') {
 		orderClauses.push(`played ${params.direction === 'asc' ? '' : 'DESC'}`);
-		havingClause = 'HAVING COUNT(p.*) > 1';
+		whereClauses.push('p.played > 1');
 	} else {
 		// Build order here from config
 		const q = getKaraLineSortOrder(params.direction);
@@ -245,7 +247,7 @@ export async function selectAllKaras(params: KaraParams): Promise<DBKara[]> {
 		whereClauses,
 		groupClauses,
 		orderClauses,
-		havingClause,
+		played,
 		limitClause,
 		offsetClause,
 		yesqlPayload.additionalFrom,

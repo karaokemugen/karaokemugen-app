@@ -28,11 +28,17 @@ VALUES(
 ) ON CONFLICT DO NOTHING;
 `;
 
+export const sqlgetHistoryBySong = (table: 'played' | 'requested', everyRow = false) => `(
+	SELECT fk_kid, ${everyRow ? 'fk_seid, ' : ''}COUNT(*)::integer AS ${table}, MAX(${table}_at) AS ${table}_at
+	FROM ${table}
+	GROUP BY fk_kid${everyRow ? `, fk_seid, ${table}_at` : ''}
+)`;
+
 export const sqlgetAllKaras = (
 	whereClauses: string[],
 	groupClauses: string[],
 	orderClauses: string[],
-	havingClause: string,
+	played: string,
 	limitClause: string,
 	offsetClause: string,
 	additionalFrom: string[],
@@ -77,7 +83,7 @@ SELECT
   ak.pk_kid AS kid,
   ak.created_at AS created_at,
   ak.mediasize AS mediasize,
-  COUNT(p.*)::integer AS played,
+  COALESCE(MAX(p.played), 0) AS played,
   ${selectRequested}
   (CASE WHEN :dejavu_time < MAX(p.played_at)
 		THEN TRUE
@@ -103,7 +109,7 @@ LEFT OUTER JOIN kara_relation krp ON krp.fk_kid_parent = ak.pk_kid ${
 LEFT OUTER JOIN kara_relation krc ON krc.fk_kid_child = ak.pk_kid ${
 	blacklist ? ' AND krc.fk_kid_parent NOT IN (SELECT * FROM blacklist)' : ''
 }
-LEFT OUTER JOIN played AS p ON p.fk_kid = ak.pk_kid
+LEFT OUTER JOIN ${played} AS p ON p.fk_kid = ak.pk_kid
 	LEFT OUTER JOIN playlist_content AS pc ON pc.fk_kid = ak.pk_kid AND pc.fk_plaid = :publicPlaylist_id
 LEFT OUTER JOIN playlist_content AS pc_self on pc_self.fk_kid = ak.pk_kid AND pc_self.fk_plaid = :publicPlaylist_id AND pc_self.fk_login = :username
 LEFT OUTER JOIN upvote up ON up.fk_plcid = pc.pk_plcid AND up.fk_login = :username
@@ -123,7 +129,6 @@ GROUP BY ${groupClauses.length > 0 ? `${groupClauses.join(',\n')},` : ''}
 	ak.created_at,
 	ak.mediasize,
 	f.fk_kid
-${havingClause}
 ORDER BY ${orderClauses.length > 0 ? `${orderClauses.join(',\n')},` : ''} ak.pk_kid -- order by kid at last to stabilize result order in case of a tie
 ${limitClause}
 ${offsetClause}

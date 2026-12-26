@@ -1,5 +1,6 @@
 // SQL for playlist management
 import { DownloadedStatus } from '../../lib/types/database/download.js';
+import { sqlgetHistoryBySong } from './kara.js';
 
 const intermissionsDuration = `
 		+ (floor((pc.pos - COALESCE(ppos.pos, 0) + :songsBeforeJingle) / :songsBetweenJingles) * :jinglesDuration)
@@ -293,8 +294,8 @@ SELECT
   ak.mediasize AS mediasize,
   ak.download_status AS download_status,
   ak.from_display_type AS from_display_type,
-  COUNT(p.played_at)::integer AS played,
-  COUNT(rq.requested_at)::integer AS requested,
+  COALESCE(MAX(p.played), 0) AS played,
+  COALESCE(MAX(rq.requested), 0) AS requested,
   (CASE WHEN :dejavu_time < max(p.played_at)
 		THEN TRUE
 		ELSE FALSE
@@ -343,8 +344,8 @@ LEFT OUTER JOIN playlist_content AS bl ON ak.pk_kid = bl.fk_kid AND bl.fk_plaid 
 LEFT OUTER JOIN playlist_content AS wl ON ak.pk_kid = wl.fk_kid AND wl.fk_plaid = :whitelist_plaid
 LEFT OUTER JOIN upvote up ON up.fk_plcid = pc.pk_plcid AND up.fk_login = :username
 LEFT OUTER JOIN favorites f ON f.fk_kid = ak.pk_kid AND f.fk_login = :username
-LEFT OUTER JOIN played AS p ON p.fk_kid = ak.pk_kid
-LEFT OUTER JOIN requested AS rq ON rq.fk_kid = ak.pk_kid
+LEFT OUTER JOIN ${sqlgetHistoryBySong('played')} AS p ON p.fk_kid = ak.pk_kid
+LEFT OUTER JOIN ${sqlgetHistoryBySong('requested')} AS rq ON rq.fk_kid = ak.pk_kid
 LEFT OUTER JOIN playlist AS pl ON pl.pk_plaid = pc.fk_plaid
 LEFT OUTER JOIN playlist_content AS pc_pub ON pc_pub.fk_kid = pc.fk_kid AND pc_pub.fk_plaid = :public_plaid
 LEFT OUTER JOIN playlist_content AS pc_self on pc_self.fk_kid = pc.fk_kid AND pc_self.fk_plaid = :public_plaid AND pc_self.fk_login = :username
@@ -461,8 +462,8 @@ SELECT
   ak.mediasize AS mediasize,
   ak.download_status AS download_status,
   ak.from_display_type AS from_display_type,
-  COUNT(p.played_at)::integer AS played,
-  COUNT(rq.requested_at)::integer AS requested,
+  COALESCE(MAX(p.played), 0) AS played,
+  COALESCE(MAX(rq.requested), 0) AS requested,
   (CASE WHEN :dejavu_time < max(p.played_at)
 		THEN TRUE
 		ELSE FALSE
@@ -510,9 +511,9 @@ INNER JOIN all_karas AS ak ON pc.fk_kid = ak.pk_kid
 LEFT OUTER JOIN kara_relation krp ON krp.fk_kid_parent = ak.pk_kid
 LEFT OUTER JOIN kara_relation krc ON krc.fk_kid_child = ak.pk_kid
 LEFT OUTER JOIN users AS u ON u.pk_login = pc.fk_login
-LEFT OUTER JOIN played p ON ak.pk_kid = p.fk_kid
+LEFT OUTER JOIN ${sqlgetHistoryBySong('played')} p ON ak.pk_kid = p.fk_kid
 LEFT OUTER JOIN upvote up ON up.fk_plcid = pc.pk_plcid AND up.fk_login = :username
-LEFT OUTER JOIN requested rq ON rq.fk_kid = ak.pk_kid
+LEFT OUTER JOIN ${sqlgetHistoryBySong('requested')} rq ON rq.fk_kid = ak.pk_kid
 LEFT OUTER JOIN playlist_content AS bl ON ak.pk_kid = bl.fk_kid AND bl.fk_plaid = :blacklist_plaid
 LEFT OUTER JOIN playlist_content AS wl ON ak.pk_kid = wl.fk_kid AND wl.fk_plaid = :whitelist_plaid
 LEFT OUTER JOIN favorites AS f on ak.pk_kid = f.fk_kid AND f.fk_login = :username
