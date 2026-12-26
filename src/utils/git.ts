@@ -1,3 +1,4 @@
+import { execa } from 'execa';
 import { promises as fs } from 'fs';
 import i18next from 'i18next';
 import { resolve } from 'path';
@@ -110,6 +111,19 @@ export default class Git {
 			simpleGitOpts.config.push(
 				`core.sshCommand=ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile="${this.knownHostsFile}" -i "${this.keyFile}"`
 			);
+			
+			// Sign commits with the SSH key if there is a valid one
+			if (await fileExists(this.keyFile)) {
+				const { major, minor } = await simpleGit().version();
+
+				// Test first if signing works
+				const signArgs = ['-Y', 'sign', '-P', '', '-n', 'git', '-f', this.keyFile]; // -P: never ask for a password
+				const signTest = await execa('git', ['-c', 'alias.kmsign=!ssh-keygen', 'kmsign', ...signArgs], { input: 'test', reject: false });
+
+				if (signTest.exitCode === 0 && (major > 2 || (major === 2 && minor >= 34))) {
+					simpleGitOpts.config.push('gpg.format=ssh', `user.signingKey=${this.keyFile}`, 'commit.gpgSign=true');
+				}
+			}
 		}
 		const redactedGitOpts = { 
 			...simpleGitOpts, 
