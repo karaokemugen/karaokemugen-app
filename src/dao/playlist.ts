@@ -43,6 +43,7 @@ import {
 	sqlsetPLCFreeBeforePos,
 	sqlsetPLCInvisible,
 	sqlsetPLCRefused,
+	sqlsetPLCRequester,
 	sqlsetPLCVisible,
 	sqlshiftPosInPlaylist,
 	sqlupdateFreeOrphanedSongs,
@@ -123,6 +124,10 @@ export function updatePLCAccepted(plc_ids: number[], flag_accepted: boolean) {
 
 export function updatePLCRefused(plc_ids: number[], flag_refused: boolean) {
 	return db().query(sqlsetPLCRefused, [plc_ids, flag_refused]);
+}
+
+export function updatePLCRequester(plc_ids: number[], username: string, nickname: string) {
+	return db().query(sqlsetPLCRequester, [plc_ids, username, nickname]);
 }
 
 export function updatePLCFreeBeforePos(pos: number, plaid: string) {

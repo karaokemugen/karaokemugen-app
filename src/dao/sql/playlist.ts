@@ -684,6 +684,13 @@ SET flag_refused = $2
 WHERE pk_plcid = ANY ($1);
 `;
 
+export const sqlsetPLCRequester = `
+UPDATE playlist_content
+SET fk_login = $2,
+	nickname = $3
+WHERE pk_plcid = ANY ($1);
+`;
+
 export const sqlsetPLCFreeBeforePos = `
 UPDATE playlist_content
 SET flag_free = TRUE

@@ -40,6 +40,7 @@ import {
 	updatePLCFreeBeforePos,
 	updatePLCInvisible,
 	updatePLCRefused,
+	updatePLCRequester,
 	updatePLCVisible,
 	updatePos,
 } from '../dao/playlist.js';
@@ -73,7 +74,7 @@ import { checkMediaAndDownload, waitForSongsToDownload } from './download.js';
 import { getAllFavorites } from './favorites.js';
 import { getKaras, getKarasMicro } from './kara.js';
 import { getSongInfosForPlayer } from './karaEngine.js';
-import { playPlayer } from './player.js';
+import { playPlayer, prepareClassicPauseScreen } from './player.js';
 import { getRepos } from './repo.js';
 import {
 	addCriteria,
@@ -747,7 +748,11 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 		profile('addKaraToPL');
 		if (!pl) throw new ErrorKM('UNKNOWN_PLAYLIST', 404, false);
 		const user: User = await getUser(requester);
-		if (!user) throw new ErrorKM('UNKNOWN_USER', 404, false);
+		
+		let plcUser = user;
+		if (params.username) plcUser = await getUser(params.username);
+		else if (params.nickname) plcUser = { login: 'admin', nickname: params.nickname }; // Custom requester names without account are assigned to admin
+		if (!user || !plcUser) throw new ErrorKM('UNKNOWN_USER', 404, false);
 
 		profile('addKaraToPL-checkKIDExistence');
 		const allKaras = new Set(karasInDB.map(k => k.kid));
@@ -800,8 +805,8 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 			let karaList: PLCInsert[] = karas.map(k => {
 				return {
 					kid: k.kid,
-					username: requester,
-					nickname: user.nickname,
+					username: plcUser.login,
+					nickname: plcUser.nickname,
 					plaid: params.plaid,
 					added_at: date_add,
 					criterias: params.criterias?.find(c => c.kid === k.kid)?.criterias,
@@ -891,7 +896,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 				if (checker.has(content.username)) {
 					await shufflePlaylist(params.plaid, 'balance');
 					break;
-				} else if (content.username === user.login) {
+				} else if (content.username === plcUser.login) {
 					break;
 				}
 				checker.add(content.username);
@@ -908,7 +913,7 @@ export async function addKaraToPlaylist(params: AddKaraParams) {
 		}
 		profile('addKaraToPL-updateFlagPlaying');
 		profile('addKaraToPL-updateCountAndSongsLeft');
-		await Promise.all([updatePlaylistKaraCount(params.plaid), updateSongsLeft(user.login, params.plaid)]);
+		await Promise.all([updatePlaylistKaraCount(params.plaid), updateSongsLeft(plcUser.login, params.plaid)]);
 		profile('addKaraToPL-updateCountAndSongsLeft');
 		const plc = await getPLCInfo(PLCsInserted[0].plcid, false, requester);
 		if (params.plaid === state.currentPlaid) {
@@ -1214,7 +1219,11 @@ export async function editPLC(plc_ids: number[], params: PLCEditParams, refresh 
 			// Cannot be set to multiple songs at once
 			throw new ErrorKM('INVALID_DATA', 400, false);
 		}
-		if (params.flag_free === false) throw new ErrorKM('INVALID_DATA', 400, false);
+		if (params.flag_free === false) throw new ErrorKM('INVALID_DATA', 400, false);		
+		const requester = params.username
+			? await getUser(params.username)
+			: { login: 'admin', nickname: params.nickname }; // Move to admin user if custom nickname (without user) was specified
+		if (!requester) throw new ErrorKM('UNKNOWN_USER', 404, false);
 		const plcs = await getPLCInfoMini(plc_ids);
 		const pls = await getPlaylists(adminToken);
 		if (params.flag_playing && plc_ids.length > 1) {
@@ -1336,6 +1345,49 @@ export async function editPLC(plc_ids: number[], params: PLCEditParams, refresh 
 		}
 		if (params.criterias) {
 			await updatePLCCriterias(plc_ids, params.criterias);
+		}
+
+		if (params.username || params.nickname) {
+			const { currentPlaid, publicPlaid, currentRequester, player } = getState();
+			const plcsToUpdate: DBPLCBase[] = [...plcs];
+			if (currentPlaid !== publicPlaid) {
+				// Update name in the public playlist too, since accept and refuse find the song by its requester
+				const contents = (
+					await Promise.all([currentPlaid, publicPlaid].map(plaid => selectPlaylistContentsMicro(plaid)))
+				).flat();
+				for (const plc of plcs.filter(p => [currentPlaid, publicPlaid].includes(p.plaid))) {
+					const otherPLC = contents.find(
+						p =>
+							p.plaid !== plc.plaid &&
+							p.kid === plc.kid &&
+							p.username === plc.username &&
+							p.nickname === plc.nickname
+					);
+					if (otherPLC) plcsToUpdate.push(otherPLC);
+				}
+			}
+			await updatePLCRequester(
+				plcsToUpdate.map(plc => plc.plcid),
+				requester.login,
+				requester.nickname
+			);
+			for (const username of new Set([requester.login, ...plcsToUpdate.map(plc => plc.username)])) {
+				updateSongsLeft(username);
+			}
+			for (const plc of plcsToUpdate) {
+				plsUpdated.add(plc.plaid);
+			}
+			if (plsUpdated.has(currentPlaid)) {
+				writeStreamFiles('next_song_name_and_requester');
+				if (plcsToUpdate.some(plc => plc.plaid === currentPlaid && plc.flag_playing)) {
+					const currentSong = await getCurrentSong();
+					if (currentSong && currentSong.plcid === player.currentSong?.plcid) {
+						writeStreamFiles('requester');
+					} else if (currentRequester && player.playerStatus === 'stop') {
+						await prepareClassicPauseScreen();
+					}
+				}
+			}
 		}
 		for (const songUpdate of songsLeftToUpdate.values()) {
 			updateSongsLeft(songUpdate.username, songUpdate.plaid);

@@ -211,9 +211,10 @@ export const WS_CMD = {
 	GET_PLAYLIST_CONTENTS_MICRO: defineWSCmd<{ plaid: string }, DBPLCBase[]>(
 		'getPlaylistContentsMicro'
 	),
-	ADD_KARA_TO_PLAYLIST: defineWSCmd<{ kids: string[]; plaid?: string; pos?: number }, { plc: DBPLCInfo }>(
-		'addKaraToPlaylist'
-	),
+	ADD_KARA_TO_PLAYLIST: defineWSCmd<
+		{ kids: string[]; plaid?: string; pos?: number; username?: string; nickname?: string },
+		{ plc: DBPLCInfo }
+	>('addKaraToPlaylist'),
 	COPY_KARA_TO_PLAYLIST: defineWSCmd<{ plc_ids: number[]; plaid: string; pos: number }, void>('copyKaraToPlaylist'),
 	DELETE_KARA_FROM_PLAYLIST: defineWSCmd<{ plc_ids: number[] }, void>('deleteKaraFromPlaylist'),
 	GET_PLC: defineWSCmd<{ plc_id: number }, DBPLCInfo>('getPLC'),

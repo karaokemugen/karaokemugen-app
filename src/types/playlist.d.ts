@@ -18,6 +18,8 @@ export type ShuffleMethods = typeof shuffleMethods[number];
 export interface AddKaraParams {
 	kids: string[];
 	requester: string;
+	username?: string;
+	nickname?: string;
 	plaid?: string;
 	pos?: number;
 	ignoreQuota?: boolean;

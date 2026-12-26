@@ -225,9 +225,12 @@ export default function playlistsController(router: SocketIOApp) {
 				kids: z.array(z.uuidv4()),
 				plaid: z.uuidv4(),
 				pos: z.number().int().optional(),
+				username: z.string().min(1).optional(),
+				nickname: z.string().trim().min(1).max(50).optional(),
 			}));
 			return await addKaraToPlaylist({
 				...req.body,
+				nickname: req.body.nickname?.trim(),
 				requester: req.token.username,
 				throwOnMissingKara: true,
 			});
@@ -297,6 +300,8 @@ export default function playlistsController(router: SocketIOApp) {
 					flag_visible: z.boolean().optional(),
 					flag_accepted: z.boolean().optional(),
 					flag_refused: z.boolean().optional(),
+					username: z.string().min(1).optional(),
+					nickname: z.string().trim().min(1).max(50).optional(),
 				})
 			);
 			return await editPLC(req.body.plc_ids, {
@@ -306,6 +311,8 @@ export default function playlistsController(router: SocketIOApp) {
 				flag_visible: req.body.flag_visible,
 				flag_accepted: req.body.flag_accepted,
 				flag_refused: req.body.flag_refused,
+				username: req.body.username,
+				nickname: req.body.nickname?.trim(),
 			});
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };

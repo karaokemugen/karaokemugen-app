@@ -109,7 +109,8 @@
 		"TRANSFER_KARA_AFTER_PLAYING": "Transfer it after the currently playing song",
 		"MOVE_KARA": "Move after current song",
 		"SHUFFLE": "Shuffle songs",
-		"SHUFFLED": "Songs shuffled!"
+		"SHUFFLED": "Songs shuffled!",
+		"CHANGE_REQUESTER": "Change requester"
 	},
 	"KAROULETTE": {
 		"START": "Review suggestions from the public",
@@ -733,6 +734,9 @@
 			"ANIME_LIST_TO_FETCH": "Anime list provider to use",
 			"REFRESH_ANIME_LIST": "Refresh anime list",
 			"CHOOSE_ANIME_LIST": "Choose an anime list"
+		},
+		"REQUESTER_MODAL": {
+			"HINT": "You can type any name or select an existing user"
 		},
 		"SHUFFLE_MODAL": {
 			"TITLE": "Shuffle playlist",

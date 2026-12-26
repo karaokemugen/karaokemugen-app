@@ -45,5 +45,8 @@ function ProfilePicture(props: IProps) {
 
 export default memo(
 	ProfilePicture,
-	(prev, next) => prev.user.avatar_file === next.user.avatar_file && prev.user.login === next.user.login
+	(prev, next) =>
+		prev.user.avatar_file === next.user.avatar_file &&
+		prev.user.login === next.user.login &&
+		prev.user.nickname === next.user.nickname
 );

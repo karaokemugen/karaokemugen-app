@@ -157,7 +157,7 @@ function Autocomplete(props: IProps) {
 					onKeyUp={handleSearchKeyUp}
 					{...props.inputProps}
 				/>
-				{(options.length < 75 || searchValue.length >= 3) && focus ? (
+				{options.length > 0 && (options.length < 75 || searchValue.length >= 3) && focus ? (
 					<ul className="UI-autocomplete-options">
 						<div className="UI-autocomplete-options-wrapper">
 							{options.map((o, index) => (

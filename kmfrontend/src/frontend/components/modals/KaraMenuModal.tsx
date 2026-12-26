@@ -13,17 +13,20 @@ import {
 	faLongArrowAltLeft,
 	faLongArrowAltRight,
 	faStar,
+	faUser,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import i18next from 'i18next';
 import { useContext, useEffect, useState } from 'react';
 
+import { showModal } from '../../../store/actions/modal';
 import GlobalContext from '../../../store/context';
 import { getOppositePlaylistInfo, getPlaylistInfo } from '../../../utils/kara';
 import { commandBackend } from '../../../utils/socket';
 import { is_touch_device, isNonStandardPlaylist, nonStandardPlaylists } from '../../../utils/tools';
 import { KaraElement } from '../../types/kara';
 import { WS_CMD } from '../../../utils/ws.mjs';
+import RequesterModal from './RequesterModal';
 import { DBKara } from '../../../../../src/lib/types/database/kara';
 
 interface IProps {
@@ -150,6 +153,11 @@ function KaraMenuModal(props: IProps) {
 		}
 	};
 
+	const changeRequester = () => {
+		props.closeKaraMenu();
+		showModal(context.globalDispatch, <RequesterModal plcs={[kara]} />);
+	};
+
 	const handleClick = (e: MouseEvent) => {
 		if (!(e.target as Element).closest('#modal') && !(e.target as Element).closest('.karaLineButton')) {
 			e.preventDefault();
@@ -242,6 +250,18 @@ function KaraMenuModal(props: IProps) {
 						{kara.flag_favorites
 							? i18next.t('KARA_MENU.FAVORITES_REMOVED')
 							: i18next.t('KARA_MENU.FAVORITES_ADDED')}
+					</div>
+				</li>
+			) : null}
+			{!isNonStandardPlaylist(playlist.plaid) &&
+			!playlist.flag_smart &&
+			!playlist.flag_blacklist &&
+			!playlist.flag_whitelist ? (
+				<li>
+					<div onClick={changeRequester}>
+						<FontAwesomeIcon icon={faUser} />
+						&nbsp;
+						{i18next.t('KARA_MENU.CHANGE_REQUESTER')}
 					</div>
 				</li>
 			) : null}
