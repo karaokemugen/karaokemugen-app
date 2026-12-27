@@ -97,6 +97,7 @@ export default class Git {
 				allowUnsafeCustomBinary: true,
 				allowUnsafeSshCommand: true,
 			},
+			allowConfig: ['gpg.format', 'user.signingkey', 'commit.gpgsign'],
 			progress: this.progressHandler.bind(this),
 			config: ['core.autocrlf=true', `user.name=${repo.Git.Author}`, `user.email=${repo.Git.Email}`],
 		};
