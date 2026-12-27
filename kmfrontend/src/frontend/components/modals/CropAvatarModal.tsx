@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import i18next from 'i18next';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import ReactCrop, { centerCrop, PixelCrop } from 'react-image-crop';
+import { ReactCrop, centerCrop, PixelCrop } from 'react-image-crop';
 
 import { commandBackend, isRemote } from '../../../utils/socket';
 import { WS_CMD } from '../../../utils/ws.mjs';
