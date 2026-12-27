@@ -4,7 +4,7 @@ import { karaConstraintsV4, validateMediaInfo } from '../../lib/dao/karafile.js'
 import { APIMessage } from '../../lib/services/frontend.js';
 import { previewHooks, processUploadedMedia } from '../../lib/services/karaCreation.js';
 import { abortAllMediaEncodingProcesses } from '../../lib/utils/ffmpeg.js';
-import { check, isUUID, zFilename, zQParam } from '../../lib/utils/validators.js';
+import { check, zFilename, zQParam } from '../../lib/utils/validators.js';
 import { SocketIOApp } from '../../lib/utils/ws.js';
 import { getKara, getKaraLyrics, getKaraMediaInfo, getKaras, getKMStats, validateKaraMetadata } from '../../services/kara.js';
 import { createKara, editKara } from '../../services/karaCreation.js';
@@ -248,7 +248,6 @@ export default function karaController(router: SocketIOApp) {
 	});
 	router.route(WS_CMD.COPY_KARA_TO_REPO, async (socket, req) => {
 		await runChecklist(socket, req, 'admin', 'open');
-		if (!isUUID(req.body.kid)) throw { code: 400 };
 		try {
 			check(req.body, z.object({ 
 				kid: z.uuidv4(),
