@@ -1,7 +1,7 @@
 import z from 'zod';
 import { WS_CMD } from '../../../kmfrontend/src/utils/ws.mjs';
 import { APIMessage } from '../../lib/services/frontend.js';
-import { check, isUUID } from '../../lib/utils/validators.js';
+import { check } from '../../lib/utils/validators.js';
 import { SocketIOApp } from '../../lib/utils/ws.js';
 import { getYears } from '../../services/kara.js';
 import {
@@ -98,7 +98,6 @@ export default function tagsController(router: SocketIOApp) {
 	});
 
 	router.route(WS_CMD.GET_TAG, async (socket, req) => {
-		if (!isUUID(req.body.tid)) throw { code: 400 };
 		await runChecklist(socket, req, 'guest', 'limited');
 		try {
 			check(req.body, z.object({
