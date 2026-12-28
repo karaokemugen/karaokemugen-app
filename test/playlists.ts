@@ -761,6 +761,33 @@ describe('Playlists', () => {
 		}
 	});
 
+	it('Shuffle a playlist with a playing song and update its time left', async () => {
+		const playlist = await commandBackend(token, 'createPlaylist', { name: 'shuffled_playlist', flag_visible: true });
+		await commandBackend(token, 'addKaraToPlaylist', {
+			kids: allKIDs.slice(0, 4),
+			requestedby: 'Test',
+			plaid: playlist.plaid,
+		});
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: playlist.plaid });
+		const playingPLCID = data.content[1].plcid;
+		await commandBackend(token, 'editPLC', { plc_ids: [playingPLCID], flag_playing: true });
+		let playingIndex = 1;
+		// A shuffle can leave the playing song where it was
+		for (let i = 0; i < 20 && playingIndex === 1; i++) {
+			await commandBackend(token, 'shufflePlaylist', { plaid: playlist.plaid, method: 'normal' });
+			data = await commandBackend(token, 'getPlaylistContents', { plaid: playlist.plaid });
+			playingIndex = data.content.findIndex((plc: DBPLC) => plc.plcid === playingPLCID);
+		}
+		const info: DBPL = await commandBackend(token, 'getPlaylist', { plaid: playlist.plaid });
+		await commandBackend(token, 'deletePlaylist', { plaid: playlist.plaid });
+		const durations: number[] = data.content.map((plc: DBPLC) => plc.duration);
+		const sum = (list: number[]) => list.reduce((total, duration) => total + duration, 0);
+		expect(playingIndex).to.not.be.equal(1);
+		expect(info.songs_played).to.be.equal(playingIndex);
+		expect(info.time_played).to.be.equal(sum(durations.slice(0, playingIndex)));
+		expect(info.time_left).to.be.at.least(sum(durations.slice(playingIndex)));
+	});
+
 	it('Shuffle playlist with an unknown method Error 400', async () => {
 		const data = await commandBackend(
 			token,
