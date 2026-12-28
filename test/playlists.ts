@@ -391,6 +391,28 @@ describe('Playlists', () => {
 		expect(data.plcid_playing).to.be.equal(currentPLCID);
 	});
 
+	it('Get start times of the songs after the playing one', async () => {
+		const playlist = await commandBackend(token, 'createPlaylist', { name: 'start_times_playlist', flag_visible: true });
+		await commandBackend(token, 'addKaraToPlaylist', {
+			kids: allKIDs.slice(0, 4),
+			requestedby: 'Test',
+			plaid: playlist.plaid,
+		});
+		let data = await commandBackend(token, 'getPlaylistContents', { plaid: playlist.plaid });
+		await commandBackend(token, 'editPLC', { plc_ids: [data.content[1].plcid], flag_playing: true });
+		data = await commandBackend(token, 'getPlaylistContents', { plaid: playlist.plaid });
+		await commandBackend(token, 'deletePlaylist', { plaid: playlist.plaid });
+		const content: DBPLC[] = data.content;
+		expect(content).to.have.lengthOf(4);
+		expect(content[0].playing_at).to.be.null;
+		expect(content[1].playing_at).to.be.null;
+		// Jingles and sponsors can add up to 10 seconds between two songs
+		const afterPlaying = new Date(content[2].playing_at).getTime() - Date.now();
+		expect(afterPlaying).to.be.within(content[1].duration * 1000 - 5000, content[1].duration * 1000 + 15000);
+		const afterNext = new Date(content[3].playing_at).getTime() - new Date(content[2].playing_at).getTime();
+		expect(afterNext).to.be.within(content[2].duration * 1000, content[2].duration * 1000 + 10000);
+	});
+
 	it('Up/downvote a song in public playlist Error 403', async () => {
 		const data = await commandBackend(token, 'votePLC', { plc_id: currentPLCID }, true);
 		expect(data.message.code).to.be.equal('UPVOTE_NO_SELF');
