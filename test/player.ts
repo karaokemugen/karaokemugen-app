@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 
 import { DBKara } from '../src/lib/types/database/kara.js';
+import { DBPLC } from '../src/lib/types/database/playlist.js';
 import { uuidRegexp } from '../src/lib/utils/constants.js';
 import { DBPL } from '../src/types/database/playlist.js';
 import { allKIDs, commandBackend, getToken, socket } from './util/util.js';
@@ -102,10 +103,10 @@ describe('Player', () => {
 		}
 	});
 
-	it('Play two songs for the player commands', async () => {
+	it('Play three songs for the player commands', async () => {
 		const playlists = await commandBackend(token, 'getPlaylists');
 		const current = playlists.find((pl: DBPL) => pl.flag_current === true);
-		for (const kid of [allKIDs[0], allKIDs[1]]) {
+		for (const kid of allKIDs.slice(0, 3)) {
 			const data = await commandBackend(token, 'addKaraToPlaylist', { kids: [kid], plaid: current.plaid });
 			commandPLCIDs.push(data.plc.plcid);
 		}
@@ -230,6 +231,31 @@ describe('Player', () => {
 			{ command: 'prev' },
 			status => status.currentSong?.kid === allKIDs[0] && status.timeposition > 0
 		);
+	});
+
+	// Songs are numbered in the order they were added, the first one (0) is playing
+	async function moveSong(song: number, pos: number, expected: number[]) {
+		await commandBackend(token, 'editPLC', { plc_ids: [commandPLCIDs[song]], pos });
+		const { currentSong } = await commandBackend(token, 'getPlayerStatus');
+		const { content } = await commandBackend(token, 'getPlaylistContents', { plaid: currentSong.plaid });
+		expect(content.map((plc: DBPLC) => commandPLCIDs.indexOf(plc.plcid))).to.deep.equal(expected);
+		// The page enables its previous and next buttons with this position
+		expect(currentSong.pos).to.be.equal(expected.indexOf(0) + 1);
+		const playlist: DBPL = await commandBackend(token, 'getPlaylist', { plaid: currentSong.plaid });
+		const played: DBPLC[] = content.slice(0, expected.indexOf(0));
+		expect(playlist.duration - playlist.time_left).to.be.equal(played.reduce((sum, plc) => sum + plc.duration, 0));
+	}
+
+	it('Move the playing song to the end and back up', async () => {
+		await moveSong(0, 4, [1, 2, 0]);
+		await moveSong(0, 2, [1, 0, 2]);
+	});
+
+	it('Move songs around the playing song', async () => {
+		await moveSong(2, 2, [1, 2, 0]);
+		await moveSong(1, -1, [2, 0, 1]); // -1 is right after the playing song
+		await moveSong(2, 4, [0, 1, 2]);
+		await moveSong(2, 2, [0, 2, 1]);
 	});
 
 	it('Stop the player now', async () => {
