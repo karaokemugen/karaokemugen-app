@@ -38,7 +38,7 @@ class ElectronSentryLogger extends SentryLogger {
 				'timeout of 20000ms exceeded',
 				'REPOSITORY_UNREACHABLE',
 			],
-			beforeSend: (event, _hint) => {
+			beforeSend: (event, hint) => {
 				// Testing for precise falseness. If errortracking is undefined or if getconfig doesn't return anything, errors are not sent.
 				if (
 					getConfig()?.Online?.ErrorTracking !== true ||
@@ -46,6 +46,9 @@ class ElectronSentryLogger extends SentryLogger {
 					getState().shutdownInProgress
 				)
 					return null;
+
+				// Do not sentry unhandled errors flagged as not for sentry
+				if (hint?.originalException?.sentry === false) return null;
 				return event;
 			},
 		};
