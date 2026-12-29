@@ -547,6 +547,8 @@ function Playlist(props: IProps) {
 			} else {
 				setData(karas);
 			}
+			const indexPlaying = (karas.infos?.from > 0 ? data : karas).content.findIndex(k => k?.flag_playing);
+			setPlaying(indexPlaying === -1 ? undefined : indexPlaying);
 			setPlaylistInProgress(false);
 		} catch (_) {
 			// already display
@@ -583,7 +585,11 @@ function Playlist(props: IProps) {
 				}
 			}
 		},
-		[goToPlaying]
+		[
+			goToPlaying,
+			context.globalState.frontendContext.playlistInfoLeft,
+			context.globalState.frontendContext.playlistInfoRight,
+		]
 	);
 
 	const gotToPlayingAfterPlaylistUpdate = async () => {
