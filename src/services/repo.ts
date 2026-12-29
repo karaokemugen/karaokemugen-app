@@ -12,7 +12,7 @@ import { baseChecksum, editKaraInStore, getStoreChecksum, sortKaraStore } from '
 import { updateDownloaded } from '../dao/download.js';
 import { selectAllKaras, selectAllKarasMicro } from '../dao/kara.js';
 import { deleteRepo, insertRepo, updateRepo } from '../dao/repo.js';
-import { selectAllTags } from '../dao/tag.js';
+import { selectAllTags, selectUsedTags } from '../dao/tag.js';
 import { getSettings, refreshAll, saveSetting } from '../lib/dao/database.js';
 import { initHooks } from '../lib/dao/hook.js';
 import { refreshKaras } from '../lib/dao/kara.js';
@@ -1200,7 +1200,9 @@ export async function findUnusedTags(repo: string): Promise<DBTag[]> {
 	try {
 		if (!getRepo(repo)) throw new ErrorKM('UNKNOWN_REPOSITORY', 404, false);
 		const tags = await getTags({});
-		const tagsToDelete = tags.content.filter(t => !t.karacount && t.repository === repo);
+		const usedTags = new Set(await selectUsedTags());
+		if (usedTags.size === 0) return []; // Can happen during generation
+		const tagsToDelete = tags.content.filter(t => !usedTags.has(t.tid) && t.repository === repo);
 		// Return all valid tags
 		return tagsToDelete;
 	} catch (err) {

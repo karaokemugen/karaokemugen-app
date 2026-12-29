@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { isDeepStrictEqual } from 'util';
 
 import { DBKara } from '../src/lib/types/database/kara.js';
 import { DBTag } from '../src/lib/types/database/tag.js';
@@ -140,6 +141,9 @@ describe('Tags', () => {
 		const kid = await createSong(token, 'Song with a deleted singer', { singers: [tid] });
 		let kara = await commandBackend(token, 'getKara', { kid });
 		expect(readKaraFile(kara).data.tags.singers).to.include(tid);
+		// Even if the song isn't in an enabled collection
+		const unusedTags = await commandBackend(token, 'getUnusedTags', { name: 'My Custom Songs' });
+		expect(unusedTags.map((t: DBTag) => t.tid)).to.not.include(tid);
 		const data = await commandBackend(token, 'deleteTag', { tids: [tid] });
 		expect(data.code).to.be.equal(200);
 		kara = await commandBackend(token, 'getKara', { kid });
@@ -176,6 +180,42 @@ describe('Tags', () => {
 
 		await commandBackend(token, 'deleteKaras', { kids });
 		await commandBackend(token, 'deleteTag', { tids: [tids[0]] });
+	});
+
+	it('Count songs of tags after changing collections', async () => {
+		const { availableCollections } = await commandBackend(token, 'getCollections');
+		const settings = await commandBackend(token, 'getSettings');
+		const tids: string[] = availableCollections.map((c: DBTag) => c.tid);
+		const setCollections = (Collections: Record<string, boolean>) =>
+			commandBackend(token, 'updateSettings', { setting: { Karaoke: { Collections } } });
+		try {
+			for (const enabled of tids.slice(0, 2)) {
+				await setCollections(Object.fromEntries(tids.map(tid => [tid, tid === enabled])));
+				const expected: Record<string, number> = {};
+				for (const tid of tids) {
+					const karas = await commandBackend(token, 'getKaras', { q: `t:${tid}~16`, size: 1 });
+					expected[tid] = karas.infos.count;
+				}
+				// Tags are refreshed in the background after a settings change
+				let counts: Record<string, number> = {};
+				for (let i = 0; i < 40 && !isDeepStrictEqual(counts, expected); i++) {
+					await new Promise(resolve => setTimeout(resolve, 500));
+					const tags = await commandBackend(token, 'getTags', { type: [16] });
+					counts = Object.fromEntries(
+						tids.map(tid => {
+							const tag = tags.content.find((t: DBTag) => t.tid === tid);
+							return [tid, tag?.karacount?.find((c: any) => c.type === 16)?.count ?? 0];
+						})
+					);
+				}
+				expect(counts).to.deep.equal(expected);
+			}
+		} finally {
+			await setCollections({
+				...Object.fromEntries(tids.map(tid => [tid, false])),
+				...settings.config.Karaoke.Collections,
+			});
+		}
 	});
 });
 

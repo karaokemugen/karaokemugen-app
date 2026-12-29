@@ -120,10 +120,6 @@ export async function refreshLibrarySortables() {
 export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 	// Determine if mpv needs to be restarted
 	const state = getState();
-	// Collections changed!
-	if (!isEqual(oldConfig.Karaoke.Collections, newConfig.Karaoke.Collections)) {
-		if (state.DBReady) refreshTags();
-	}
 	if (!isEqual(oldConfig.Player, newConfig.Player)) {
 		// If these settings have been changed, a restart of mpv is necessary
 		if (
@@ -260,6 +256,10 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 	// All set, ready to go!
 	const config = setConfig(newConfig);
 
+	// Collections changed!
+	if (!isEqual(oldConfig.Karaoke.Collections, config.Karaoke.Collections)) {
+		if (state.DBReady) refreshTags();
+	}
 	if (!isEqual(oldConfig.Frontend.Library.KaraLineSort, config.Frontend.Library.KaraLineSort)) refreshLibrarySortables();
 	// Toggling media shortcuts
 	if (!oldConfig.Player.KeyboardMediaShortcuts && config.Player.KeyboardMediaShortcuts) registerShortcuts(true);

@@ -11,6 +11,7 @@ import {
 	sqlinsertKaraTags,
 	sqlinsertTag,
 	sqlselectKarasUsingTag,
+	sqlselectUsedTags,
 	sqlupdateKaraTagsTID,
 	sqlupdateTag,
 } from './sql/tag.js';
@@ -141,4 +142,9 @@ export async function deleteTag(tids: string[]) {
 
 export async function selectKarasUsingTag(tid: string) {
 	return await db().query(sqlselectKarasUsingTag, [tid]);
+}
+
+export async function selectUsedTags(): Promise<string[]> {
+	const res = await db().query(sqlselectUsedTags);
+	return res.rows.map(row => row.fk_tid);
 }
