@@ -236,7 +236,7 @@ class MessageManager {
 		this.cache = '';
 	}
 
-	private tick() {
+	tick() {
 		const str = this.getText();
 		if (str !== this.cache) {
 			this.cache = str;
@@ -1396,7 +1396,8 @@ export class Players {
 			this.messages.addMessage(forceType, alignCommand + message, duration === -1 ? 'infinite' : duration);
 			if (duration !== -1 && playerState.playing === false && !getState().songPoll) {
 				await sleep(duration);
-				this.displayInfo();
+				if (playerState.mediaType === 'stop') this.displayInfo();
+				else this.messages.tick();
 			}
 		} catch (err) {
 			logger.error('Unable to display message', { service, obj: err });
@@ -1449,7 +1450,7 @@ export class Players {
 					', '
 				)} ⚠{\\b0}\\N{\\c&HFFFFFF&}`;
 			}
-			if (getConfig().Player.Display.SongInfo && visible) {
+			if ((nextSong || getConfig().Player.Display.SongInfo) && visible) {
 				this.messages.addMessage(
 					'DI',
 					position + warningString + nextSongString + infos,

@@ -273,7 +273,7 @@ export async function prepareClassicPauseScreen() {
 		const conf = getConfig();
 		if (conf.Player.Display.NextSongInfo.Enabled) kara = await getCurrentSong();
 		setState({ currentRequester: kara?.username || null });
-		if (getConfig().Player.Display.NextSongInfo.Enabled && kara) mpv.displaySongInfo(kara.infos, -1, true, null, !getState().quiz.running);
+		if (getConfig().Player.Display.NextSongInfo.Enabled && kara) mpv.displaySongInfo(kara.infos, -1, true, kara.warnings, !getState().quiz.running);
 	} catch (err) {
 		// Failed to get current song, this can happen if the current playlist gets emptied or changed to an empty one inbetween songs. In this case, just display KM infos
 		mpv.displayInfo();
