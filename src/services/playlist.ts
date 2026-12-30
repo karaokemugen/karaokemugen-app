@@ -1578,7 +1578,7 @@ export async function checkCurrentPlaylistRestrictInterfaceTime(
 			if (
 				currentPlaylist.time_left &&
 				currentEndingDatetime.isAfter(restrictionTime) &&
-				config?.Frontend?.Mode !== 1
+				config?.Frontend?.Mode === 2
 			) {
 				await editConfig({ Frontend: { Mode: 1 } });
 				emitWS(
