@@ -1169,6 +1169,7 @@
 			"VIDEO_RESOLUTION": "Resolution",
 			"VIDEO_ASPECT_RATIO": "Aspect ratio",
 			"VIDEO_COLORSPACE": "Colorspace",
+			"VIDEO_DYNAMIC_RANGE": "Dynamic range",
 			"VIDEO_FRAMERATE": "Framerate",
 			"AUDIO_CODEC": "Audio codec",
 			"AUDIO_SAMPLE_RATE": "Audio sample rate",

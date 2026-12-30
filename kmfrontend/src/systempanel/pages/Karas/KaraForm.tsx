@@ -333,6 +333,13 @@ function KaraForm(props: KaraFormProps) {
 			{ name: 'videoCodec', title: 'KARA.MEDIA_FILE_INFO.VIDEO_CODEC' },
 			{ name: 'videoColorspace', title: 'KARA.MEDIA_FILE_INFO.VIDEO_COLORSPACE' },
 			{
+				name: 'videoIsHdr',
+				title: 'KARA.MEDIA_FILE_INFO.VIDEO_DYNAMIC_RANGE',
+				format: (value: boolean) => (value ? 'HDR' : 'SDR'),
+				formatSuggestedValue: value => value,
+				visibleOnlyWhenSuggested: true,
+			},
+			{
 				name: 'videoAspectRatio',
 				title: 'KARA.MEDIA_FILE_INFO.VIDEO_ASPECT_RATIO',
 				format: (value: MediaInfo['videoAspectRatio']) =>
