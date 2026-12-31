@@ -39,6 +39,7 @@ let downloadQueueStatus: QueueStatus = 'stopped';
 
 const dq: queueAsPromised<KaraDownload, void> = fastq(processDownload, 3);
 const downloadedKIDs = new Set();
+const runningMediaDownloads = new Map<string, Promise<void>>();
 
 export function getDownloadQueueStatus() {
 	try {
@@ -140,8 +141,15 @@ async function processDownload(download: KaraDownload) {
 			url: `${repo.Secure ? 'https' : 'http'}://${download.repository}/downloads/medias/${fixedEncodeURIComponent(download.mediafile)}`,
 			id: download.name,
 		};
-		await downloadFile(downloadItem, downloadTask);
-		await smartMove(tempMedia, localMedia, { overwrite: true });
+		if (!runningMediaDownloads.has(localMedia)) {
+			runningMediaDownloads.set(
+				localMedia,
+				downloadFile(downloadItem, downloadTask)
+					.then(() => smartMove(tempMedia, localMedia, { overwrite: true }))
+					.finally(() => runningMediaDownloads.delete(localMedia))
+			);
+		}
+		await runningMediaDownloads.get(localMedia);
 		setDownloadStatus(download.uuid, 'DL_DONE');
 		logger.info(`Media "${download.name}" downloaded`, { service });
 		await updateDownloaded([download.kid], 'DOWNLOADED');
