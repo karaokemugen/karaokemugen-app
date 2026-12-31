@@ -72,6 +72,7 @@ export async function prev() {
 let pauseDate: Date;
 
 export async function next() {
+	pauseDate = null;
 	logger.debug('Going to next song', { service });
 	profile('Next');
 	const conf = getConfig();
@@ -108,6 +109,7 @@ export async function next() {
 					// Setting this to make sure the pause hasn't been reset by another pause
 					const currentDate = new Date();
 					pauseDate = currentDate;
+					playerCommandLock = false;
 					await sleep(conf.Karaoke.StreamerMode.PauseDuration * 1000);
 					if (
 						getState().streamerPause &&
