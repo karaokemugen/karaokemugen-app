@@ -475,7 +475,13 @@ function currentHook(plaid: string, name: string) {
 	const oldCurrentPlaylist_id = getState().currentPlaid;
 	updatePlaylistLastEditTime(oldCurrentPlaylist_id);
 	emitWS('playlistInfoUpdated', oldCurrentPlaylist_id);
-	setState({ currentPlaid: plaid, introPlayed: false, introSponsorPlayed: false });
+	setState({
+		currentPlaid: plaid,
+		// If something is playing right now, next song has to be the current one of the new playlist (and not skip that)
+		currentPlaylistChanged: ['play', 'pause'].includes(getState().player.playerStatus),
+		introPlayed: false,
+		introSponsorPlayed: false,
+	});
 	emitWS('currentPlaylistUpdated', plaid);
 	resetAllAcceptedPLCs();
 	writeStreamFiles('next_song_name_and_requester');
@@ -1804,12 +1810,12 @@ export async function getPreviousSong() {
 }
 
 /** Move to next song */
-export async function getNextSong(): Promise<DBPLC> {
+export async function getNextSong(plaid = getState().currentPlaid): Promise<DBPLC> {
 	const conf = getConfig();
 	profile('NextSong');
 	let playlist: DBPLCBase[];
 	try {
-		playlist = await selectPlaylistContentsMicro(getState().currentPlaid);
+		playlist = await selectPlaylistContentsMicro(plaid);
 	} catch (err) {
 		sentry.error(err);
 		profile('NextSong');

@@ -21,6 +21,7 @@ import {
 	getCurrentSong,
 	getCurrentSongPLCID,
 	getNextSong,
+	getPLCInfoMini,
 	getPreviousSong,
 	setPlaying,
 } from './playlist.js';
@@ -76,15 +77,28 @@ export async function next() {
 	logger.debug('Going to next song', { service });
 	profile('Next');
 	const conf = getConfig();
-	const currentPlaid = getState().currentPlaid;
+	const { currentPlaid, currentPlaylistChanged, lastPlayedPlcid } = getState();
 	try {
-		// Played songs are set visible once played
-		const curr = await getCurrentSongPLCID();
-		await updatePLCVisible([curr]);
+		setState({ currentPlaylistChanged: false });
+		// After a playlist change, the song marked as "current" there should be played and not skipped
+		// And old playlists current song should move on too (unless another song was marked there meanwhile)
+		const [oldSong] = currentPlaylistChanged ? await getPLCInfoMini([lastPlayedPlcid]) : [];
+		const oldPlaid = oldSong?.flag_playing ? oldSong.plaid : null;
+		const playNewCurrentSong = currentPlaylistChanged && oldPlaid !== currentPlaid;
+		if (playNewCurrentSong && oldPlaid) {
+			await updatePLCVisible([oldSong.plcid]);
+			const oldNextSong = await getNextSong(oldPlaid);
+			if (oldNextSong) await setPlaying(oldNextSong.plcid, oldPlaid);
+		}
+		if (!playNewCurrentSong) {
+			// Played songs are set visible once played
+			const curr = await getCurrentSongPLCID();
+			await updatePLCVisible([curr]);
+		}
 		updatePlaylistLastEditTime(currentPlaid);
 		emitWS('playlistInfoUpdated', currentPlaid);
 		// Now fetch the next song
-		const song = await getNextSong();
+		const song = playNewCurrentSong ? await getCurrentSong() : await getNextSong();
 		if (song) {
 			await autoRemoveSongsFromCurrentPlaylist();
 			await setPlaying(song.plcid, currentPlaid);
@@ -234,7 +248,7 @@ export async function stopPlayer(now = true, endOfPlaylist = false, force = fals
 		}
 		await mpv.stop(stopType);
 		await mpv.setBlur(false);
-		setState({ randomPlaying: false, stopping: false });
+		setState({ randomPlaying: false, stopping: false, currentPlaylistChanged: false });
 		stopAddASongMessage();
 		if (!force && !endOfPlaylist && getConfig().Karaoke.ClassicMode && getState().pauseInProgress) {
 			await prepareClassicPauseScreen();

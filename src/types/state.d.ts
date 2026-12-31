@@ -15,6 +15,8 @@ export interface State {
 	appHasBeenUpdated?: boolean;
 	shutdownInProgress?: boolean;
 	currentPlaid?: string;
+	currentPlaylistChanged?: boolean;
+	lastPlayedPlcid?: number;
 	blacklistPlaid?: string;
 	whitelistPlaid?: string;
 	fallbackPlaid?: string;

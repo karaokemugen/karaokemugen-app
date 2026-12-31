@@ -259,7 +259,7 @@ export async function playCurrentSong(now: boolean) {
 			}
 			logger.info(`Playing ${kara.mediafile.substring(0, kara.mediafile.length - 4)}`, { service });
 			await mpv.play(kara, modifiers, startTime);
-			setState({ randomPlaying: false });
+			setState({ randomPlaying: false, currentPlaylistChanged: false, lastPlayedPlcid: kara.plcid });
 			updatePlayedAt(kara.plcid);
 			updateUserQuotas(kara);
 			writeStreamFiles('song_name');
@@ -318,6 +318,7 @@ export async function playerEnding() {
 		// Stopping after current song, no need for all the code below.
 		if (state.stopping) {
 			await stopPlayer();
+			setState({ currentPlaylistChanged: state.currentPlaylistChanged });
 			next();
 			return;
 		}
@@ -424,6 +425,7 @@ export async function playerEnding() {
 		);
 		if (
 			conf.Playlist.Medias.Encores.Enabled &&
+			state.player.currentSong?.plaid === state.currentPlaid &&
 			state.player.currentSong?.pos === pl.karacount - 1 &&
 			!getState().encorePlayed &&
 			!getState().singlePlay &&
@@ -449,6 +451,7 @@ export async function playerEnding() {
 		// Outros code, we're at the end of a playlist.
 		// Outros are played after the very last song.
 		if (
+			state.player.currentSong?.plaid === state.currentPlaid &&
 			state.player.currentSong?.pos === pl.karacount &&
 			state.player.mediaType !== 'stop' &&
 			state.player.mediaType !== 'pause' &&
