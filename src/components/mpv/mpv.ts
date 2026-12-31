@@ -1433,8 +1433,11 @@ export class Players {
 
 	async displaySongInfo(infos: string, duration = -1, nextSong = false, warnings?: DBKaraTag[], visible = true) {
 		try {
-			const nextSongString = nextSong ? `${i18n.t('NEXT_SONG')}\\N\\N` : '';
-			const position = `{\\an${this.getMessagePosition(nextSong)}}`;
+			const nextSongFontSize = getFontSize(60);
+			const nextSongString = nextSong
+				? `{\\fscx${nextSongFontSize}}{\\fscy${nextSongFontSize}}${i18n.t('NEXT_SONG')}\\N\\N`
+				: '';
+			const position = `{\\an${this.getMessagePosition(nextSong)}}${nextSong ? '{\\fs60}{\\bord2}' : ''}`;
 			let warningString = '';
 			if (warnings?.length > 0) {
 				const langs = [
@@ -1445,15 +1448,21 @@ export class Players {
 				const warningArr = warnings.map(t => {
 					return getTagNameInLanguage(t, langs);
 				});
-				const fontSize = getFontSize(80);
+				const fontSize = getFontSize(nextSong ? 60 : 80);
 				warningString = `{\\fscx${fontSize}}{\\fscy${fontSize}}{\\b1}{\\c&H0808E8&}⚠ WARNING: ${warningArr.join(
 					', '
-				)} ⚠{\\b0}\\N{\\c&HFFFFFF&}`;
+				)} ⚠{\\b0}`;
+				warningString = nextSong ? `\\N${warningString}{\\c&HFFFFFF&}` : `${warningString}\\N{\\c&HFFFFFF&}`;
+			}
+			if (nextSong) {
+				infos = nextSongString + infos.replace(/\\N(?=\{\\fscx)|$/, lineBreak => warningString + lineBreak.repeat(2));
+			} else {
+				infos = warningString + infos;
 			}
 			if ((nextSong || getConfig().Player.Display.SongInfo) && visible) {
 				this.messages.addMessage(
 					'DI',
-					position + warningString + nextSongString + infos,
+					position + infos,
 					duration === -1 ? 'infinite' : duration
 				);
 			} else {
