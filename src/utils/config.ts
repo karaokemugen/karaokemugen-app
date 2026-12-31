@@ -140,7 +140,7 @@ export async function mergeConfig(newConfig: Config, oldConfig: Config) {
 			|| oldConfig.Player.Display.FontSize !== newConfig.Player.Display.FontSize
 			|| oldConfig.Player.Display.RandomQuotes !== newConfig.Player.Display.RandomQuotes
 			) &&
-			(getState().player.mediaType === 'pause' || getState().player.mediaType === 'stop')
+			getState().player.mediaType === 'stop'
 		) {
 			displayInfo();
 		}
@@ -393,7 +393,7 @@ export async function configureHost() {
 			state.player.mediaType === 'poll') &&
 		!state.songPoll
 	) {
-		displayInfo();
+		if (state.player.mediaType !== 'pause' || !config.Player.Display.NextSongInfo.Enabled) displayInfo(); // The next song stays on screen during a pause (classic/streamer mode)
 		if (config.Player.Display.ConnectionInfo.QRCode) {
 			displayQRCode();
 		} else {
