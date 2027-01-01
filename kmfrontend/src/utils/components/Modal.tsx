@@ -56,7 +56,7 @@ function Modal(props: IProps) {
 		return () => {
 			document.removeEventListener('keyup', keyObserverHandler);
 		};
-	}, []);
+	}, [promptText]);
 
 	const modalDialogClass = window.innerWidth <= 1023 || props.forceSmall ? 'modal-dialog modal-sm' : 'modal-dialog';
 	return (
