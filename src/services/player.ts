@@ -72,6 +72,13 @@ export async function prev() {
 
 let pauseDate: Date;
 
+function isRandomSongNext() {
+	return (
+		getState().player?.playing === true &&
+		['random', 'random_fallback'].includes(getConfig().Playlist.EndOfPlaylistAction)
+	);
+}
+
 export async function next() {
 	pauseDate = null;
 	logger.debug('Going to next song', { service });
@@ -140,7 +147,11 @@ export async function next() {
 				setState({ currentRequester: null });
 				if (getState().player.playerStatus !== 'stop') await playPlayer(true);
 			}
-		} else if (conf.Karaoke.StreamerMode.Enabled && !getState().quiz.running) {
+		} else if (
+			conf.Karaoke.StreamerMode.Enabled &&
+			!getState().quiz.running &&
+			(conf.Karaoke.Poll.Enabled || !isRandomSongNext())
+		) {
 			await stopPlayer(true, true);
 			if (conf.Karaoke.Poll.Enabled) {
 				try {
@@ -155,11 +166,7 @@ export async function next() {
 					// Non-fatal
 				}
 			}
-			// Next is hit while the player is still playing a song and random is asked at the end of a playlist
-		} else if (
-			getState().player?.playing === true &&
-			['random', 'random_fallback'].includes(conf.Playlist.EndOfPlaylistAction)
-		) {
+		} else if (isRandomSongNext()) {
 			// Play next random song when hitting the "next" button after a playlist ended
 			setState({ currentRequester: null });
 			await playRandomSongAfterPlaylist();
