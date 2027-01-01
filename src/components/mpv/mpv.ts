@@ -1236,7 +1236,7 @@ export class Players {
 
 			if (options.Blind === 'black') await this.setBlind(true);
 			else if (options.Blind === 'blur') await this.setBlur(true);
-			else {
+			else if (options.Blind === '') {
 				await this.setBlind(false);
 				await this.setBlur(false);
 			}
