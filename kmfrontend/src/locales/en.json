@@ -2312,6 +2312,8 @@
 		"ISSUE": "Issue {{number}}",
 		"USER": "User in charge of issue integration",
 		"DOWNLOAD": "Download song",
+		"DOWNLOAD_ASSIGN": "This song is already assigned to {{username}}. Do you want to assign it to yourself?",
+		"DOWNLOAD_OVERWRITE": "This song is already dowloaded. Downloading it again will overwrite the local changes. Do you want to proceed?",
 		"DELETE_SONG": "Delete song",
 		"DELETE_SONG_LOCALLY": "Delete song locally",
 		"UNASSIGN_FROM_SONG": "Unassign yourself from this song",

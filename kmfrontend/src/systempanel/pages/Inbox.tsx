@@ -68,12 +68,57 @@ export default function Inbox() {
 		}
 	};
 
-	const downloadKaraFromInbox = async (inid: string) => {
+	const downloadKaraFromInbox = async (inid: string, assign = true) => {
 		try {
-			await commandBackend(WS_CMD.DOWNLOAD_KARA_FROM_INBOX, { repoName: instance.Name, inid });
+			await commandBackend(WS_CMD.DOWNLOAD_KARA_FROM_INBOX, { repoName: instance.Name, inid, assign });
 		} catch (_) {
 			// already display
 		}
+	};
+
+	const confirmDownloadKaraFromInbox = (record: LibInbox) => {
+		const assignedToOther =
+			record.username_downloaded &&
+			record.username_downloaded !== context.globalState.auth.data.username.split('@')[0];
+
+		const overwrite = record.available_locally && (!record.flag_fix || record.username_downloaded);
+		if (!assignedToOther && !overwrite) {
+			downloadKaraFromInbox(record.inid);
+			return;
+		}
+		const modal = Modal.confirm({
+			title: i18next.t('INBOX.DOWNLOAD'),
+			content: (
+				<>
+					{overwrite ? <div>{i18next.t('INBOX.DOWNLOAD_OVERWRITE')}</div> : null}
+					{assignedToOther ? (
+						<div>{i18next.t('INBOX.DOWNLOAD_ASSIGN', { username: record.username_downloaded })}</div>
+					) : null}
+				</>
+			),
+			okText: i18next.t('YES'),
+			cancelText: i18next.t('CANCEL'),
+			onOk: () => {
+				downloadKaraFromInbox(record.inid);
+			},
+			footer: (_, { OkBtn, CancelBtn }) => (
+				<>
+					<CancelBtn />
+					{assignedToOther ? (
+						<Button
+							type='primary'
+							onClick={() => {
+								modal.destroy();
+								downloadKaraFromInbox(record.inid, false);
+							}}
+						>
+							{i18next.t('NO')}
+						</Button>
+					) : null}
+					<OkBtn />
+				</>
+			),
+		});
 	};
 
 	const unassignKaraFromInbox = async (inid: string) => {
@@ -412,21 +457,20 @@ export default function Inbox() {
 			title: i18next.t('ACTION'),
 			render: (_text, record: LibInbox) => (
 				<div style={{ display: 'flex', gap: '0.5em' }}>
-					{record.available_locally && !record.flag_fix ? (
+					{record.available_locally && !record.flag_fix && (
 						<Button
 							onClick={() => deleteKaraFromInboxLocally(record.kid)}
 							style={{ marginLeft: '1em' }}
 							title={i18next.t('INBOX.DELETE_SONG_LOCALLY')}
 							icon={<DeleteOutlined />}
 						/>
-					) : (
-						<Button
-							type="primary"
-							icon={<DownloadOutlined />}
-							onClick={() => downloadKaraFromInbox(record.inid)}
-							title={i18next.t('INBOX.DOWNLOAD')}
-						/>
 					)}
+					<Button
+						type="primary"
+						icon={<DownloadOutlined />}
+						onClick={() => confirmDownloadKaraFromInbox(record)}
+						title={i18next.t('INBOX.DOWNLOAD')}
+					/>
 					<Dropdown menu={{ items: getMenu(record) }}>
 						<Button icon={<DownOutlined />} />
 					</Dropdown>

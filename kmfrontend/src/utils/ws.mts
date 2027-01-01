@@ -103,7 +103,7 @@ export const WS_CMD = {
 		{ inid: string; repoName: string; status: InboxActions; reason?: string },
 		HttpMessage<string>
 	>('changeInboxStatus'),
-	DOWNLOAD_KARA_FROM_INBOX: defineWSCmd<{ repoName: string; inid: string }, void>('downloadKaraFromInbox'),
+	DOWNLOAD_KARA_FROM_INBOX: defineWSCmd<{ repoName: string; inid: string; assign?: boolean }, void>('downloadKaraFromInbox'),
 	DELETE_KARA_FROM_INBOX: defineWSCmd<{ repoName: string; inid: string }, void>('deleteKaraFromInbox'),
 	DELETE_KARA_INBOX_LOCALLY: defineWSCmd<{ kid: string }, void>('deleteKaraInboxLocally'),
 	UNASSIGN_KARA_FROM_INBOX: defineWSCmd<{ repoName: string; inid: string }, void>('unassignKaraFromInbox'),

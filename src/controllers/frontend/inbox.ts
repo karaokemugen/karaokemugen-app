@@ -32,8 +32,15 @@ export default function inboxController(router: SocketIOApp) {
 			check(req.body, z.object({ 
 				inid: z.uuidv4(),
 				repoName: z.string(),
+				assign: z.boolean().optional(),
 			}));
-			await downloadKaraFromInbox(req.body.inid, req.body.repoName, req.onlineAuthorization, req.token.username);
+			await downloadKaraFromInbox(
+				req.body.inid,
+				req.body.repoName,
+				req.onlineAuthorization,
+				req.token.username,
+				req.body.assign
+			);
 		} catch (err) {
 			throw { code: err.code || 500, message: APIMessage(err.message) };
 		}

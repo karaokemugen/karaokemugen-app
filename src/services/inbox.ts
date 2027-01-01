@@ -82,7 +82,13 @@ export async function getInbox(repoName: string, token: string): Promise<Inbox[]
 	}
 }
 
-export async function downloadKaraFromInbox(inid: string, repoName: string, token: string, username: string) {
+export async function downloadKaraFromInbox(
+	inid: string,
+	repoName: string,
+	token: string,
+	username: string,
+	assign = true
+) {
 	try {
 		const repo = getRepo(repoName);
 		if (!repo) throw new ErrorKM('UNKNOWN_REPOSITORY', 404, false);
@@ -122,7 +128,7 @@ export async function downloadKaraFromInbox(inid: string, repoName: string, toke
 		for (const unknownKara of unknownKaras) {
 			const parentFromInbox = inbox.find(i => i.kid === unknownKara);
 			if (!parentFromInbox) throw new ErrorKM('UNKNOWN_PARENT_FROM_INBOX', 404, false);
-			await downloadKaraFromInbox(parentFromInbox.inid, repoName, token, username);
+			await downloadKaraFromInbox(parentFromInbox.inid, repoName, token, username, assign);
 		}
 		if (!kara.edited_kid) kara.kara.data.data.created_at = new Date().toISOString();
 		kara.kara.data.data.modified_at = new Date().toISOString();
@@ -154,7 +160,9 @@ export async function downloadKaraFromInbox(inid: string, repoName: string, toke
 		}
 
 		checkDownloadStatus([kara.kara.data.data.kid]);
-		await markKaraAsDownloadedInInbox(inid, repoName, token, user.social_networks.gitlab, kara.gitlab_issue);
+		if (assign) {
+			await markKaraAsDownloadedInInbox(inid, repoName, token, user.social_networks.gitlab, kara.gitlab_issue);
+		}
 		logger.info(`Song ${basename(kara.kara.file, '.kara.json')} from inbox at ${repoName} downloaded`, {
 			service: 'Inbox',
 		});
